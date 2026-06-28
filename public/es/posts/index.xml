@@ -14,6 +14,50 @@
       <pubDate>Sat, 16 May 2026 00:00:00 +0000</pubDate>
       <guid>https://javierbarbaran.com/es/posts/self-hosted-ai-trainer/</guid>
       <description>Cómo monté un asistente de fitness privado con Ollama, n8n y Telegram, corriendo en mi propio servidor en casa, sin pagar suscripciones ni compartir mis datos con nadie.</description>
+      <content:encoded><![CDATA[<p>Cuando te apuntas al gym te dan una rutina genérica, que va en una aplicación de móvil, y no tiene en cuenta tu progreso, lesiones, tu estado ese día, y además esta información no se tiene en cuenta para planear el siguiente día. ¿Y si un día no te apetece ir? Para evitarlo lo ideal es tener un agente de IA que tenga en cuenta toda esa información para planificar tu siguiente rutina y que te empuje y te anime a entrenar esos días que no te apetece. Todo esto, que sea gratuito y, por supuesto, privado.</p>
+<p>La respuesta para mí fue que por supuesto. Así que decidí construirme el mío propio, ¡y aprender por el camino!</p>
+<h2 id="la-idea">La idea</h2>
+<p>Quería un asistente de entrenamiento que me conociera: mis objetivos, mi historial, lo que había hecho la semana anterior, si había dormido mal, si estaba en fase de volumen o de definición. Y que, en función de todo eso, me propusiera un plan para el día. Además que sea capaz de enviarme mensajes de Telegram motivadores recordándome que es hora de entrenar, y pidiéndome que le responda.</p>
+<p>Nada que no pueda hacer un entrenador humano. Pero quería que lo hiciera un agente de IA que yo controlara completamente, sin enviar mis datos personales a ningún servidor externo, y sin pagar una suscripción mensual más.</p>
+<p>Al agente resultante lo llamé <strong>Carson</strong> (sí, como el sirviente de Downton Abbey) — mi entrenador personal de IA local.</p>
+<h2 id="los-ingredientes">Los ingredientes</h2>
+<p>Aquí pongo una lista lo más sencillo posible:</p>
+<p><strong>Ollama</strong> es una herramienta que permite ejecutar modelos de inteligencia artificial directamente en tu propio ordenador o servidor, sin conexión a internet. Funciona como el motor de la IA — el cerebro de Carson. Usé el modelo <code>llama3.2:3b</code>, una versión compacta que puede correr en hardware modesto.</p>
+<p><strong>n8n</strong> es una plataforma de automatización visual, parecida a Zapier o Make, pero que puedes instalar en tu propio servidor. Con ella diseñé todos los flujos de trabajo: cuándo se ejecuta el bot, qué información recoge, cómo se lo pasa a la IA, y qué devuelve al usuario.</p>
+<p><strong>PostgreSQL</strong> es una base de datos donde se guarda todo: el perfil del usuario, las sesiones de entrenamiento registradas, el historial de planes generados.</p>
+<p><strong>Telegram</strong> es la interfaz. No hice ninguna app — simplemente creé un bot de Telegram con el que hablo para registrar entrenamientos, pedir mi plan del día o recibir recordatorios.</p>
+<p><strong>Proxmox</strong> es el sistema que tengo en casa para virtualizar servidores. Todo esto corre en contenedores ligeros dentro de mi propio servidor doméstico, sin depender de ningún proveedor en la nube.</p>
+<p><strong>Cloudflare Tunnel</strong> — y aquí viene el detalle que nadie te cuenta.</p>
+<p>Cuando instalas n8n en tu propio servidor, está completamente aislado del exterior. No tiene ninguna URL pública. Tu router no sabe que existe, tu IP de casa cambia cada cierto tiempo, y aunque quisieras abrir un puerto en el router para que Telegram llegara hasta él, estarías exponiendo tu red doméstica directamente a internet.</p>
+<p>El problema es que Telegram funciona con webhooks: cuando alguien le escribe al bot, Telegram necesita llamar a una URL tuya para entregarle el mensaje. Si n8n no tiene URL pública, el bot no recibe nada.</p>
+<p>Cloudflare Tunnel resuelve esto de forma elegante. En lugar de que el exterior entre a tu servidor, es tu servidor el que abre una conexión saliente hacia Cloudflare, que actúa como intermediario. El resultado es una URL pública estable con HTTPS incluido, sin abrir puertos, sin exponer tu IP, y de forma completamente gratuita para este caso de uso.</p>
+<p>Es un paso que no aparece en la mayoría de tutoriales de n8n con Telegram, y que hace que mucha gente se atasque sin saber por qué su bot no responde.</p>
+<h2 id="cómo-funciona-en-la-práctica">Cómo funciona en la práctica</h2>
+<p>Cuando me levanto por la mañana, Carson ya sabe lo que hice ayer. Si anoté algún deporte en Strava (correr, bici, tenis&hellip;), lo tiene en cuenta. Y además tiene en cuenta cuál fue el último entrenamiento y la progresión.</p>
+<p>El flujo básico es este:</p>
+<pre tabindex="0"><code>1. Recuperar perfil y objetivos actuales desde PostgreSQL
+2. Consultar historial reciente de entrenamientos (últimos 7 días)
+3. Obtener la última actividad de Strava (distancia, esfuerzo, tipo)
+4. Construir un prompt con todo ese contexto
+5. Enviarlo a Ollama → obtener el plan de entrenamiento
+6. Entregar el plan al usuario por Telegram
+</code></pre><p><img alt="Imagen Workflow n8n" loading="lazy" src="/images/n8nworkflow.webp"></p>
+<p>También tiene un flujo de onboarding cuando alguien nuevo empieza a usarlo: le hace una serie de preguntas para entender sus objetivos, nivel, equipamiento disponible y preferencias. Todo eso queda guardado y la IA lo usa en cada interacción posterior.</p>
+<p>Cuando llega la hora de entrenar me llegan una serie de mensajes motivadores desde el agente de IA para animarme a entrenar ese día.</p>
+<h2 id="lo-que-aprendí">Lo que aprendí</h2>
+<p><strong>Automatizar flujos complejos es más accesible de lo que parece.</strong> n8n tiene una curva de aprendizaje razonable y permite conectar piezas muy distintas sin escribir apenas código. La parte más interesante fue diseñar bien el contexto que se le pasa a la IA — si el prompt es vago, la respuesta también lo es.</p>
+<p><strong>Los modelos pequeños tienen límites claros.</strong> <code>llama3.2:3b</code> es impresionante para el hardware que consume, pero la verdad es que sus respuestas son genéricas y por regla general no respeta del todo el formato que le pides. Si quieres más calidad, necesitas un modelo mayor, y eso requiere más potencia de hardware.</p>
+<p><strong>n8n es más potente de lo que parece a primera vista.</strong> El editor visual de flujos permite iterar muy rápido. Lo difícil no fue montar la automatización — fue diseñar bien el modelo de datos y el flujo de conversación para que el contexto se acumulara correctamente con el tiempo.</p>
+<p><strong>El coste de tener privacidad.</strong> Controlar todo en local significa que tú eres el administrador del sistema. Si algo falla, lo tienes que arreglar tú. Es el precio de la soberanía sobre tus datos.</p>
+<h2 id="merece-la-pena-montarlo">¿Merece la pena montarlo?</h2>
+<p>Si eres una persona técnica con curiosidad por la IA y el autoalojamiento, absolutamente sí. No solo por el resultado final, sino por todo lo que aprendes en el proceso: automatización, modelos de lenguaje, diseño de prompts, integración de APIs.</p>
+<p>Si buscas un entrenador de IA sin complicaciones técnicas, probablemente una herramienta como ChatGPT con un buen prompt te dé resultados comparables con mucho menos esfuerzo.</p>
+<p>Pero donde Carson no tiene rival es en privacidad y coste a largo plazo. Mis datos de entrenamiento no salen de casa. No hay suscripción que cancelar, no hay costes de API, y no hay unas condiciones de servicio que cambien de la noche a la mañana.</p>
+<h2 id="el-workflow-completo">El workflow completo</h2>
+<p>Si quieres montarlo tú mismo, aquí tienes el workflow listo para importar en n8n:</p>
+<p>📥 <a href="/files/AI_personal_trainer_public.json">Descarga el workflow (JSON)</a></p>
+<p>Una vez que lo hayas importado tendrás que reconectar tu Telegram, Ollama, PostgreSQL, y tus credenciales de Strava. El nodo <strong>Onboarding</strong> apunta al workflow de Onboarding que lo dejo sin subir para que puedas practicar.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Home server: Un mini PC, Proxmox y demasiadas ganas de cacharrear</title>
@@ -21,6 +65,103 @@
       <pubDate>Mon, 15 Sep 2025 00:00:00 +0000</pubDate>
       <guid>https://javierbarbaran.com/es/posts/homeserver/</guid>
       <description>Cómo monté mi home server con un Beelink S12 Pro, por qué elegí Proxmox VE y qué servicios estoy ejecutando.</description>
+      <content:encoded><![CDATA[<h1 id="montando-un-home-server-con-un-mini-pc">Montando un home server con un mini PC</h1>
+<p>Tener un servidor en casa abre un montón de posibilidades. Llevo tiempo dándole vueltas a montar uno, y cuando finalmente me puse, me di cuenta de que la mitad del proceso era precisamente decidir qué comprar y qué instalar. ¿Y para qué sirve un home server? Hay ventajas evidentes como abaratar costes de SaaS o ganar en privacidad, pero hay una que me parece más importante que todas: <em>aprender</em>.</p>
+<p>En este post cuento cómo fue el proceso, qué opciones valoré y por qué terminé montando mi servidor sobre un <strong>Beelink S12 Pro</strong> con <strong>Proxmox VE</strong>.</p>
+<h2 id="por-qué-un-mini-pc">¿Por qué un mini PC?</h2>
+<p>Lo primero es decidir el formato. Las opciones más habituales son:</p>
+<ul>
+<li><strong>Un PC o portátil viejo del trastero.</strong> Funciona, pero suele ser ruidoso, consume bastante energía y ocupa mucho espacio.</li>
+<li><strong>Una Raspberry Pi.</strong> Pequeña y de consumo ridículo, pero limitada en RAM y potencia para correr varios servicios a la vez.</li>
+<li><strong>Un NAS.</strong> Buena opción si el almacenamiento es el protagonista, pero el precio se dispara enseguida.</li>
+<li><strong>Un mini PC.</strong> Pequeño, silencioso, bajo consumo, precio razonable. Ganador claro.</li>
+</ul>
+<h2 id="los-mini-pcs-que-valoré">Los mini PCs que valoré</h2>
+<p>En 2025 hay tres familias que tienen sentido para un homelab doméstico:</p>
+<p><strong>Intel N95 / N100</strong> es probablemente la opción más popular del momento para este tipo de uso. Eficiencia energética muy buena, soporte completo para virtualización y precios muy competitivos. El N100 tiene mejor eficiencia que el N95; el N95 gana algo en rendimiento bruto pero a costa de consumir un poco más. Hay multitud de fabricantes con modelos basados en estos chips, y la diferencia entre ellos suele ser mínima: lo que cambia es la conectividad, la RAM de serie y el soporte postventa.</p>
+<p><strong>Mac Mini</strong> merece una mención porque es de lo más conocido del mercado. Tienen un rendimiento muy bueno y un consumo sorprendentemente bajo pero para mi, el problema es el precio, aunque es claramente superior a un mini PC chino, no necesito algo así para empezar.</p>
+<p><strong>Mini PCs fanless</strong> (sin ventilador). Existen modelos completamente pasivos, y por tanto muy silenciosos. El inconveniente es que la refrigeración pasiva hace que el rendimiento no sea tan alto y además encarece bastante el precio.</p>
+<h2 id="la-decisión-final-beelink-s12-pro">La decisión final: Beelink S12 Pro</h2>
+<p>Me decanté por el <strong>Beelink S12 Pro</strong> con un <strong>Intel N100</strong>. Las razones fueron bastante simples:</p>
+<ul>
+<li>Buena relación calidad-precio</li>
+<li>Consumo energético muy reducido</li>
+<li>16 GB de RAM</li>
+<li>SSD NVMe incluido</li>
+<li>Tamaño compacto</li>
+</ul>
+<p><img alt="Imagen Beelink S12 Pro" loading="lazy" src="/images/beelink.webp"></p>
+<p>El lado malo es que no tiene GPU dedicada, así que el uso de modelos de IA está limitado a modelos pequeños que funcionan razonablemente con CPU. No es el mini PC más potente del mercado, pero sí uno de los más equilibrados para un homelab doméstico. Mi objetivo no es montar una infraestructura empresarial, sino ejecutar varios servicios de forma estable y eficiente.</p>
+<h2 id="el-sistema-operativo">El sistema operativo</h2>
+<p>Con el hardware decidido, el siguiente dilema era qué sistema operativo instalar. Básicamente hay tres caminos:</p>
+<p><strong>Linux + Docker directamente</strong> es la opción más popular y la más sencilla de entender. Instalas Debian o Ubuntu Server, levantas los servicios con Docker Compose y listo. Debe funcionar muy bien, pero todo convive en el mismo host: si algo se tuerce a nivel de sistema operativo, todo cae junto.</p>
+<p><strong>TrueNAS o Unraid</strong> son interesantes cuando vas a usar NAS casero y lo que priorizas es tu nube personal de datos. No es mi caso.</p>
+<p><strong>Proxmox VE</strong> no lo conocía para nada, y sin embargo es lo que elegí. Es una plataforma de virtualización basada en Debian que permite gestionar máquinas virtuales y contenedores LXC (<a href="https://en.wikipedia.org/wiki/LXC">LinuX Containers</a>) desde una interfaz web bastante cómoda. La principal ventaja es el aislamiento: cada servicio vive en su propio entorno. Si rompo un contenedor, el resto sigue funcionando. Si quiero experimentar con algo raro, lo hago en una VM desechable y la elimino sin rastro.</p>
+<p>No es la opción más sencilla de primeras, pero la curva de aprendizaje se paga sola.</p>
+<h2 id="instalando-proxmox-ve">Instalando Proxmox VE</h2>
+<p>El proceso de instalación es más sencillo de lo que parece. Proxmox distribuye su sistema como una imagen ISO, así que el primer paso es grabarlo en un pendrive.</p>
+<p>Desde Windows, la herramienta más cómoda para esto es <strong>Balena Etcher</strong>: descargas la ISO desde la web oficial de Proxmox, abres Etcher, seleccionas la imagen y el pendrive, y en pocos minutos tienes el instalador listo. Sin complicaciones.</p>
+<p>Con el pendrive preparado, toca arrancar el Beelink desde él. Para eso hay que acceder al menú de arranque del sistema: en el caso del S12 Pro se hace pulsando la tecla correcta justo al encender el equipo (en mi caso <strong>F7</strong>, aunque puede variar según el modelo). Desde ahí seleccionas el pendrive como dispositivo de arranque y el instalador de Proxmox arranca solo.</p>
+<p>El instalador en sí es un asistente gráfico bastante guiado. Básicamente te pide:</p>
+<ul>
+<li>El disco donde instalar el sistema</li>
+<li>La configuración de red (IP, puerta de enlace, DNS)</li>
+<li>El nombre del nodo</li>
+<li>Una contraseña para el usuario root</li>
+</ul>
+<p>En diez minutos el sistema está instalado. Retiras el pendrive, el equipo reinicia y ya puedes acceder a la interfaz web de Proxmox desde cualquier navegador en tu red local, en la dirección <code>https://IP-del-servidor:8006</code>.</p>
+<p><img alt="Fin de la instalacion de Proxmox VE" loading="lazy" src="/images/proxmox-finished.webp"></p>
+<p>A partir de ahí, todo se gestiona desde el navegador.</p>
+<h2 id="conceptos-clave-de-proxmox-ve">Conceptos clave de Proxmox VE</h2>
+<p>Antes de empezar a desplegar servicios, hay dos conceptos que merece la pena entender bien.</p>
+<h3 id="lxc-contenedores-ligeros">LXC: contenedores ligeros</h3>
+<p>Los contenedores LXC comparten el kernel del sistema anfitrión. Esto implica menor consumo de memoria, menor uso de CPU y arranque prácticamente instantáneo. Son ideales para servicios ligeros como servidores DNS, proxies o cualquier aplicación que no requiera un entorno muy específico.</p>
+<h3 id="vm-máquinas-virtuales-completas">VM: máquinas virtuales completas</h3>
+<p>Las máquinas virtuales funcionan de forma completamente independiente, con su propio kernel y sistema operativo. A cambio, consumen más recursos y tardan más en arrancar. Son la opción cuando necesitas máxima compatibilidad o aislamiento, o cuando la propia aplicación lo recomienda.</p>
+<h3 id="qué-uso-yo">¿Qué uso yo?</h3>
+<p>Mi enfoque es sencillo:</p>
+<blockquote>
+<p>Si algo puede ejecutarse cómodamente en un LXC, lo ejecuto en un LXC.</p></blockquote>
+<p>Solo utilizo máquinas virtuales cuando realmente aportan alguna ventaja clara.</p>
+<h2 id="cómo-tengo-organizado-el-servidor">Cómo tengo organizado el servidor</h2>
+<p>Mi estructura actual es bastante sencilla:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>proxmox-node
+</span></span><span style="display:flex;"><span>│
+</span></span><span style="display:flex;"><span>├── CT 100 - alpine-adguard
+</span></span><span style="display:flex;"><span>├── CT 101 - tailscale
+</span></span><span style="display:flex;"><span>├── CT 102 - n8n
+</span></span><span style="display:flex;"><span>├── CT 103 - ollama
+</span></span><span style="display:flex;"><span>├── CT 104 - postgresql
+</span></span><span style="display:flex;"><span>│
+</span></span><span style="display:flex;"><span>└── VM 200 - home-assistant
+</span></span></code></pre></div><p>Servicios ligeros en LXC, servicios más complejos en VM. Esto mantiene el consumo de recursos bajo control y simplifica la administración.</p>
+<h2 id="servicios-que-estoy-ejecutando">Servicios que estoy ejecutando</h2>
+<h3 id="adguard-home">AdGuard Home</h3>
+<p>Actúa como servidor DNS para toda mi red doméstica. Bloquea publicidad a nivel de red, filtra dominios y da visibilidad sobre el tráfico DNS de todos los dispositivos conectados. Desplegado en un contenedor LXC, apenas consume recursos.</p>
+<h3 id="home-assistant">Home Assistant</h3>
+<p>Siempre me ha llamado la atención, es un sistema de gestión de domótica. Este software donde brilla es con las automatizaciones, y también recoge datos de sensores y se integra prácticamente con cualquier dispositivo que tengas en casa. En este caso he usado una máquina virtual porque es lo recomendado por Home Assistant.</p>
+<h3 id="tailscale">Tailscale</h3>
+<p>Se trata de una VPN que me permite acceder a mi red doméstica desde cualquier lugar sin abrir puertos. La configuración es muy sencilla y las conexiones son seguras.</p>
+<h3 id="n8n">n8n</h3>
+<p><a href="https://n8n.io">n8n</a> es una herramienta de automatización de flujos de trabajo, similar en concepto a Zapier o Make, pero que puedes alojar tú mismo. Permite conectar aplicaciones y servicios entre sí mediante una interfaz visual de nodos, y construir automatizaciones bastante complejas sin necesidad de escribir código. Es uno de los servicios que más me está dando juego últimamente.</p>
+<h3 id="postgresql">PostgreSQL</h3>
+<p>La mayoría de los servicios que monto acaban necesitando algún tipo de base de datos, y prefiero tener una instancia centralizada de PostgreSQL en lugar de levantar una base de datos por contenedor. Es más limpio, más fácil de mantener y los backups se simplifican bastante.</p>
+<h3 id="ollama">Ollama</h3>
+<p>Con todo el hype que hay ahora con la IA, quiero experimentar con IA en local. He instalado Ollama con algunos modelos pequeños para hacer pruebas. Una cosa importante: un Intel N100 no está pensado para este uso. Sin embargo, es perfectamente válido para aprender, hacer pruebas y ejecutar modelos ligeros, todo ello sin depender de servicios externos.</p>
+<h2 id="lo-que-podría-añadir-más-adelante">Lo que podría añadir más adelante</h2>
+<p>Como ocurre con cualquier homelab, la lista de ideas nunca termina. Algunas posibilidades que tengo en el radar:</p>
+<ul>
+<li>Jellyfin</li>
+<li>Nextcloud</li>
+<li>Grafana + Prometheus</li>
+<li>Immich</li>
+<li>Nginx Proxy Manager</li>
+</ul>
+<p>De momento intento mantener las cosas simples y añadir nuevos servicios únicamente cuando realmente los necesito. Y siendo realistas mi Beelink no puede con más, pero quizás a futuro dé el salto a un dispositivo más potente o directamente a un NAS&hellip; ¡quien sabe!</p>
+<h2 id="conclusión">Conclusión</h2>
+<p>Montar un home server con un mini PC ha resultado ser mucho más sencillo de lo que esperaba. El Beelink S12 Pro ofrece potencia suficiente para una gran cantidad de servicios domésticos, y Proxmox VE aporta la flexibilidad necesaria para experimentar sin miedo a romper nada.</p>
+<p>La combinación de ambos me ha permitido construir una plataforma estable, eficiente y, sobre todo, divertida de mantener. Y como suele ocurrir en el mundo del self-hosting, una vez empiezas siempre aparece un nuevo servicio que probar.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Primeros pasos en Ubuntu 24.04 recién instalado</title>
@@ -29,6 +170,46 @@
       <guid>https://javierbarbaran.com/es/posts/ubuntu24firststeps/</guid>
       <description>&lt;p&gt;Acabo de instalar Ubuntu 24.04 LTS en un MacBook Air 2015 para darle una segunda vida. ¡Sorpresa! Todas las funcionalidades del portátil funcionan a la perfección: trackpad, WiFi, teclas de funciones especiales, e incluso el modo de reposo al cerrar el equipo. Además, la velocidad del sistema es notablemente superior comparada con macOS.&lt;/p&gt;
 &lt;p&gt;Ahora que tengo Ubuntu recién instalado, ¿qué pasos debo seguir? Tras investigar en Internet, he recopilado algunas de las primeras tareas recomendadas:&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Acabo de instalar Ubuntu 24.04 LTS en un MacBook Air 2015 para darle una segunda vida. ¡Sorpresa! Todas las funcionalidades del portátil funcionan a la perfección: trackpad, WiFi, teclas de funciones especiales, e incluso el modo de reposo al cerrar el equipo. Además, la velocidad del sistema es notablemente superior comparada con macOS.</p>
+<p>Ahora que tengo Ubuntu recién instalado, ¿qué pasos debo seguir? Tras investigar en Internet, he recopilado algunas de las primeras tareas recomendadas:</p>
+<p>Actualizar el sistema
+Mantener el sistema actualizado es muy importante para obtener los últimos parches de seguridad y un sistema optimizado.</p>
+<p><strong>1. Primero, actualiza el índice de paquetes local ejecutando el siguiente comando desde el terminal:</strong></p>
+<p><code>sudo apt update</code></p>
+<p>Después, actualiza los paquetes a sus últimas versiones con este comando:</p>
+<p><code>sudo apt upgrade</code></p>
+<p>Finalmente, abre el Centro de Aplicaciones para verificar si alguna aplicación tiene una actualización pendiente.</p>
+<p><strong>2. Familiarizarte con el entorno GNOME</strong>
+Aunque he usado Linux y, en concreto, Ubuntu anteriormente, suelo utilizar Windows a diario. GNOME es muy intuitivo, pero es buena idea dedicar un rato a explorar sus opciones, menús, aplicaciones y en general familiarizarse con el sistema.</p>
+<p><strong>3. Personaliza el escritorio</strong>
+En el menú de Configuración encontrarás herramientas para personalizar el sistema. Especialmente útil es la sección de Apariencia, donde puedes activar el modo oscuro, cambiar el fondo de pantalla y ajustar la posición de la barra de tareas.</p>
+<p><strong>4. Instalar el software que te prefieras</strong>
+La forma más sencilla de instalar software es usando el Centro de Aplicaciones, donde encontrarás muchas aplicaciones populares.</p>
+<p>En mi caso, ya he instalado algunas aplicaciones básicas que uso a menudo y añadiré más según las necesite:</p>
+<ul>
+<li><strong>Brave</strong>, este navegador tiene muy buena pinta, y quiero probarlo. Por defecto Ubuntu trae Firefox.</li>
+<li><strong>Visual Studio Code</strong>, es un entorno de desarrollo software muy versatil.</li>
+<li><strong>Element</strong>, es un cliente de Matrix.</li>
+</ul>
+<p><strong>5. Seguridad ante todo: habilitar y configurar el firewall</strong>
+Ubuntu incluye el firewall UFW (Uncomplicated Firewall), muy sencillo de configurar y eficaz. Para configurarlo, usa estos comandos en el terminal.</p>
+<p>Para conocer el estado actual del firewall:</p>
+<p><code>sudo ufw status</code></p>
+<p>Por defecto, estará inactivo, así que actívalo con este comando:</p>
+<p><code>sudo ufw enable</code></p>
+<p>Luego, configura una política mínima, denegando por defecto las conexiones entrantes y permitiendo las salientes:</p>
+<p><code>sudo ufw default deny incoming</code></p>
+<p><code>sudo ufw default allow outgoing</code></p>
+<p>A continuación, permite excepciones para navegar por Internet (habilitando los puertos HTTP y HTTPS) y para acceder al equipo por SSH:</p>
+<p><code>sudo ufw allow http</code></p>
+<p><code>sudo ufw allow https</code></p>
+<p><code>sudo ufw allow ssh</code></p>
+<p><strong>6. Otros pasos más avanzados</strong>
+En muchas guías se menciona la posibilidad de habilitar <strong>Flatpak</strong>, una alternativa a Snap, el gestor de paquetes por defecto de Ubuntu. Cada uno tiene sus ventajas e inconvenientes, así que es recomendable informarse bien antes de tomar una decisión. <a href="https://itsfoss.com/flatpak-vs-snap/">En este enlace puedes encontrar más detalles sobres ambos sistemas de paquetes</a>.</p>
+<p><strong>Conclusión</strong>
+Mi última experiencia con Ubuntu fue hace unos años, y ahora que lo he retomado puedo decir que la evolución ha sido impresionante. Ha mejorado en compatibilidad con hardware más antiguo y hoy en día ofrece una experiencia mucho más pulida y eficiente. En mi caso, instalar Ubuntu en mi MacBook Air ha sido todo un acierto: el equipo ha pasado de ser poco usable a tener una velocidad, facilidad de uso y compatibilidad completas.</p>
+<p>Con los pasos que hemos visto, ya tienes una buena base para empezar a experimentar con Ubuntu.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Instalar Ubuntu en Macbook Air de 2015</title>
@@ -36,6 +217,36 @@
       <pubDate>Fri, 25 Oct 2024 16:00:00 +0100</pubDate>
       <guid>https://javierbarbaran.com/es/posts/ubuntu-macbook/</guid>
       <description>&lt;p&gt;&lt;strong&gt;Tengo un MacBook Air de 2015&lt;/strong&gt; con un procesador Intel i5-5240U de 4 núcleos, 4 GB de RAM y un disco duro de 128 GB. Aunque siempre lo he actualizado a las últimas versiones de macOS (algo cada vez más complicado, por falta de espacio en disco), cometí el error de instalarle la versión de macOS Monterey. Esto hizo que el MacBook comenzara a ir terriblemente lento, hasta el punto de que apenas lo usaba… un pisapapeles, vaya.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><strong>Tengo un MacBook Air de 2015</strong> con un procesador Intel i5-5240U de 4 núcleos, 4 GB de RAM y un disco duro de 128 GB. Aunque siempre lo he actualizado a las últimas versiones de macOS (algo cada vez más complicado, por falta de espacio en disco), cometí el error de instalarle la versión de macOS Monterey. Esto hizo que el MacBook comenzara a ir terriblemente lento, hasta el punto de que apenas lo usaba… un pisapapeles, vaya.</p>
+<p>La experiencia de instalación y uso de Ubuntu ha mejorado mucho desde la última vez que lo probé hace unos seis o siete años. El proceso es súper sencillo y eficaz. ¡Gracias a Ubuntu, mi portátil ha recuperado agilidad! Ahora os cuento el proceso de instalación paso a paso:</p>
+<h3 id="requisitos-previos">Requisitos previos</h3>
+<ul>
+<li>
+<p><strong>El portátil/ordenador viejo</strong> y algo de ganas.</p>
+</li>
+<li>
+<p><strong>Un pendrive de al menos 8 GB</strong> (en mi caso usé uno de 128 GB, lo cual es más que suficiente).</p>
+</li>
+</ul>
+<h3 id="paso-a-paso-de-la-instalación-de-ubuntu">Paso a paso de la instalación de Ubuntu</h3>
+<p><strong>1. Descargar Ubuntu:</strong> Primero, descarga la imagen de Ubuntu desde <a href="https://ubuntu.com/download/desktop">su página oficial</a>. Puedes hacerlo desde el mismo portátil (si es que sigue siendo usable) o desde otro ordenador, como hice yo.
+<strong>¿Qué versión elegir?</strong> Te recomiendo la última versión LTS (Long-Term Support), que garantiza 5 años de actualizaciones de mantenimiento y seguridad. Yo instalé Ubuntu 24.04 LTS.</p>
+<p><strong>2. Crear un USB de arranque:</strong> La imagen descargada tiene formato .iso, que es una imagen de disco. Para crear el USB de arranque en Windows, utilicé el programa Balena Etcher, que es sencillo y efectivo. Este software básicamente sigue tres pasos:</p>
+<p><img alt="Balena Etcher" loading="lazy" src="/images/balenaetcher.webp"></p>
+<p><strong>- Seleccionar la imagen:</strong> Haz clic en «Flash from file» y elige el archivo .iso que descargaste.</p>
+<p><strong>- Seleccionar la unidad de destino:</strong> Asegúrate de elegir el pendrive y no el disco duro de tu ordenador.</p>
+<p><strong>- Iniciar el proceso:</strong> Verifica que todo está correcto y haz clic en «Flash». La escritura y verificación pueden tardar unos minutos.</p>
+<p><img alt="Balena Etcher flashing" loading="lazy" src="/images/balenaetcherflashing-c.webp"></p>
+<h3 id="instalación-de-ubuntu-en-el-macbook">Instalación de Ubuntu en el MacBook</h3>
+<p><strong>1. Arrancar desde el pendrive:</strong> Conecta el pendrive al MacBook (debe estar apagado), y enciéndelo mientras mantienes pulsada la tecla Option/Alt (⌥). Aparecerán los discos de arranque reconocidos, y debes seleccionar el icono del pendrive.</p>
+<p><img alt="Balena Etcher flasing" loading="lazy" src="/images/startmacsystem-c.webp"></p>
+<p><strong>2. Probar antes de instalar:</strong> Una vez iniciado Ubuntu, te ofrece dos opciones: “Try” o “Install Ubuntu”. Te recomiendo elegir “Try” para verificar si reconoce todos los drivers importantes. En mi caso, ¡reconoció todo! Desde el teclado retroiluminado hasta el trackpad, el WiFi y las teclas especiales.</p>
+<p><strong>3. Instalar Ubuntu:</strong> Cuando estés listo, haz clic en el icono de instalación que aparece en el escritorio de Ubuntu. El proceso está totalmente guiado y es muy intuitivo. Sólo necesitas elegir el idioma, la configuración del teclado y la zona horaria. Tras unos minutos, Ubuntu estaba instalado y listo para usarse.</p>
+<h3 id="resultados-y-conclusiones">Resultados y conclusiones</h3>
+<p>¡Y voilà! Mi MacBook Air ha vuelto a la vida. Con Ubuntu, su rendimiento es mucho más fluido, los tiempos de arranque son rápidos, y la experiencia de usuario es excelente. Aunque no pude comparar directamente el rendimiento porque no hice pruebas antes de formatear macOS, os aseguro que el cambio es increíble: ¡el portátil vuela!</p>
+<p>Así que, si tienes un ordenador antiguo y crees que su única opción es reciclarlo o tirarlo, considera instalar Linux. Puedes darle una segunda vida con Ubuntu, Mint o cualquier otra distribución. Mi recomendación es Ubuntu, porque como os he contado, el proceso ha sido sencillo y el resultado, genial.</p>
+<p>¡Hasta la próxima!</p>
+]]></content:encoded>
     </item>
     <item>
       <title>DietPi, el sistema operativo para darle una nueva vida a una Raspberry Pi 1</title>
@@ -44,6 +255,75 @@
       <guid>https://javierbarbaran.com/es/posts/dietpi-raspi1/</guid>
       <description>&lt;p&gt;&lt;img alt=&#34;Raspberry pi 1 image&#34; loading=&#34;lazy&#34; src=&#34;https://images.prismic.io/rpf-products/3dc09a41-c237-4d2c-a9b8-c92eb3dc98e8_B%2B+ANGLE+1+REFRESH.jpg?auto=compress%2Cformat&amp;fit=max&#34;&gt;&lt;/p&gt;
 &lt;p&gt;¿Tienes por ahí una Raspberry Pi 1 y no sabes que hacer con ella? Buscando un poco por Internet, me he topado con &lt;a href=&#34;https://dietpi.com/&#34;&gt;DietPi&lt;/a&gt;, se trata de una distribución Debian muy optimizada en uso de memoria, espacio en disco y uso de CPU. Está orientada para ordenadores de una placa (o en inglés, Single Board Computer o SBC), como es la Raspberry Pi en todas sus versiones, entre otros (como Odroid, Pine64, Radxa, Allo, ASUS, NanoPi, OrangePi, ASUS Tinker), miniPCs y hasta maquinas virtuales o PCs.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Raspberry pi 1 image" loading="lazy" src="https://images.prismic.io/rpf-products/3dc09a41-c237-4d2c-a9b8-c92eb3dc98e8_B%2B+ANGLE+1+REFRESH.jpg?auto=compress%2Cformat&fit=max"></p>
+<p>¿Tienes por ahí una Raspberry Pi 1 y no sabes que hacer con ella? Buscando un poco por Internet, me he topado con <a href="https://dietpi.com/">DietPi</a>, se trata de una distribución Debian muy optimizada en uso de memoria, espacio en disco y uso de CPU. Está orientada para ordenadores de una placa (o en inglés, Single Board Computer o SBC), como es la Raspberry Pi en todas sus versiones, entre otros (como Odroid, Pine64, Radxa, Allo, ASUS, NanoPi, OrangePi, ASUS Tinker), miniPCs y hasta maquinas virtuales o PCs.</p>
+<p>En la web de DietPi muestran como de optimizada está esta distribución de Linux, en este <a href="https://dietpi.com/stats.html#distrostats">enlace</a> puedes ver la comparativa con algunas placas y otras distribuciones. ¡Ojo! Esta comparativa no dice que DietPi sea mejor que las otras distribuciones, tan solo que es mucho mas ligera.</p>
+<p>Otra ventaja muy importante que ofrece esta distribución es que ofrece una lista de software inmensa para instalar con DietPi, de forma que el usuario prácticamente no tiene que hacer nada para instalarlo. Aquí os dejo el <a href="https://dietpi.com/dietpi-software.html">enlace</a> a todo lo que permite instalar.</p>
+<p>Después de leer todas las bondades de DietPi no me quedaba otra que probarlo en mi Raspberry Pi 1, para ver que tal funciona.</p>
+<h3 id="instalación-del-dietpi-para-una-raspberry-pi-1">Instalación del DietPi para una Raspberry Pi 1</h3>
+<p>En la web del DietPi dan una descripción detallada de como se hace el proceso de instalación, haz clic <a href="https://dietpi.com/docs/install/">aquí</a> para verlo. De todas formas, os cuento brevemente como ha sido mi experiencia y los pasos que he ido dando (muy sencillo):</p>
+<ol>
+<li>
+<p>Escoger y descargar la imagen adecuada en base al miniPC que vayas a usar (Raspberry Pi 1 en mi caso).</p>
+</li>
+<li>
+<p>La imagen que te descargas no es directamente .iso, sino que viene comprimida, pero usando una aplicación con 7zip se puede descomprimir fácilmente.</p>
+</li>
+<li>
+<p>Usando el programa <a href="https://etcher.balena.io/">Balena Etcher</a> hay que grabar la imagen que te acabas de descargar.
+Una vez grabada la imagen, sin extraerla de tu ordenador, accede a la tarjeta SD con el explorador de archivos (si usas Windows como yo), y busca el archivo <code>dietpi.txt</code>. Este fichero te permite configurar ciertos parámetros de modo que DietPi en su primer arranque hará casi toda la configuración sin que tengas que hacer nada.</p>
+</li>
+</ol>
+<p>Lo he abierto con Notepad++ y a continuación te cuento las partes que he editado:</p>
+<p><code>AUTO_SETUP_LOCALE=es_ES.UTF-8</code>, para la configuración regional.</p>
+<p><code>AUTO_SETUP_KEYBOARD_LAYOUT=es</code>, para configurar el teclado por si es necesario al conectarnos por SSH.</p>
+<p><code>AUTO_SETUP_TIMEZONE=Europe/Madrid</code>, para la zona horaria y que se actualice la hora correctamente.</p>
+<p><code>AUTO_SETUP_NET_WIFI_COUNTRY_CODE=ES</code>, esto es opcional, por si en algun momento conectas WiFi en la raspi.</p>
+<p><code>AUTO_SETUP_NET_USESTATIC=1</code>, para seleccionar una conexión estática en lugar de DHCP a tu router (en mi caso, aunque tiene el DHCP habilitado, funciona siempre que la IP que cojas esté libre).</p>
+<p><code>AUTO_SETUP_NET_STATIC_IP=192.168.0.100</code>, la IP que quieras asignar a tu raspi dentro de tu red local.</p>
+<p><code>AUTO_SETUP_NET_STATIC_MASK=255.255.255.0</code>, la mascara de red, es raro que tengas que cambiar este valor.
+<code>AUTO_SETUP_NET_STATIC_GATEWAY=192.168.0.1</code>, la IP de tu router.</p>
+<p><code>AUTO_SETUP_NET_STATIC_DNS=9.9.9.9 149.112.112.112</code>, son los DNS Quad9, puedes dejar estos.</p>
+<p><code>AUTO_SETUP_NET_HOSTNAME=DietPi</code>, es el nombre que le quieres dar a tu raspi en tu red.</p>
+<p><code>AUTO_SETUP_HEADLESS=1</code>, en este caso deshabilita el HDMI para ahorrar recursos, porque siempre me voy a conectar por SSH.</p>
+<p><code>AUTO_SETUP_AUTOMATED=1</code>, selecciona la instalación automatizada de DietPi. Esto significa que el sistema se configurará y completará la instalación usando las configuraciones predefinidas en el archivo <code>dietpi.txt</code>.</p>
+<ol start="5">
+<li>Una vez hecho esto, simplemente queda poner la microSD en la raspi, conectarle el cable de Ethernet (en mi caso era mas sencillo que buscar drivers para un adaptador WiFi USB, pero esto tambien podrías hacerlo), y simplemente conectarla a la alimentación.</li>
+</ol>
+<p>En mi caso, confié en que con la configuración que hice todo funcionaría, así que no conecté pantalla ni teclado, simplemente esperé a que en algun momento apareciese en mi red en la IP que le había configurado. Cuando parecía que algo iba a fallar…. Et voilá! Cuando ya creía que algo había fallado (2 o 3 minutos, no tengo mucha paciencia) apareció en la red e hice una conexión SSH desde un terminal, y ya estaba conectado.</p>
+<p>Una vez conectado, pude ver que fue haciendo, se actualizó con el típico <code>apt-get update</code>, y me hizo algunas preguntas en el proceso de instalación:</p>
+<ul>
+<li>
+<p>Si quería participar en unas estadísticas anónimas.</p>
+</li>
+<li>
+<p>Si quería cambiar el acceso de los usuarios root y dietpi. Esto hay que hacerlo si o si, por seguridad. Lo que te pide es una contraseña para cada tipo de usuario.</p>
+</li>
+<li>
+<p>Luego te pregunta si quieres dejar habilitada la salida serie que tiene la raspi, es útil si te puedes conectar a ella por un cable, en el caso de que algo no vaya bien. Si no tienes el conector serie necesario y no piensas que vayas a conectarte nunca, es mejor desactivarlo porque ahorra recursos.</p>
+</li>
+</ul>
+<p>Después de hacer todo esto, te muestra esta interfaz:</p>
+<p><img alt="DietPi configuration screenshot" loading="lazy" src="/images/diet-pi-config.webp"></p>
+<p>Lo interesante aquí es que puedes seleccionar el/los software/s que le quieres instalar. Si seleccionar «Browse software» aparece una lista inmensa de software a instalar.</p>
+<p>Llegado a este punto ya tengo un DietPi ejecutándose en la raspi, pero.. ¿que puedo hacer con ella? ¿algún proyecto útil? Así que empecé a buscar…. últimamente ademas de buscar en Internet he descubierto el potencial de <a href="wwww.reddit.com">Reddit</a>, tiene una cantidad de conocimiento enorme y de ahí saqué algunas ideas de que hacer con mi Raspberry pi 1 con el DietPi instalado:</p>
+<ol>
+<li>
+<p>PiHole, que básicamente es un servidor de DNS para casa, con el objetivo de eliminar publicidad de las páginas webs que visitamos, bloquear rastreadores que quieran coger información de donde navegamos, y otros enlaces que tengan objetivos maliciosos.</p>
+</li>
+<li>
+<p>Como primer ordenador para un niño pequeño, con algunos pequeños arreglos puede quedar muy chulo, y con una interfaz amigable que ponerle a DietPi, puede quedar bien.</p>
+</li>
+<li>
+<p>Un servidor de impresión centralizado para impresoras que no tienen conexión local.</p>
+</li>
+<li>
+<p>Hay otras muchas opciones interesantes, como un servidor de VPN, Home Assistant, emulador de juegos (que se ejecutan en Retropie o alguna otra plataforma similar), servidor de Minecraft, entre otras opciones, pero estos servicios requieren de mayor capacidad de cómputo, y tendrías que usar una raspi superior (3 o superior).</p>
+</li>
+</ol>
+<p>Por ahora, con esta que tenía por ahí perdida he decidido por montarle un PiHole para probar como funciona, y a ver si va tan bien como se dice en Internet.</p>
+<p>Y esto sería todo! En otro post continuaré contando como es el proceso de instalación del PiHole, como lo he configurado y como funciona, para que podáis valorar si os interesa o no. 🚀</p>
+]]></content:encoded>
     </item>
     <item>
       <title>¿Donde guardar las pelis/series vistas?</title>
@@ -53,6 +333,23 @@
       <description>&lt;p&gt;&lt;img alt=&#34;Image of a TV remote controller&#34; loading=&#34;lazy&#34; src=&#34;https://javierbarbaran.com/images/tv-series.webp&#34;&gt;&lt;/p&gt;
 &lt;p&gt;Uno de mis hobbies es ver series de televisión y películas (tanto en el cine como en la tele). Al acabar el año, aparecen recopilatorios de las series y pelis que has visto en el último año, cual te ha gustado mas, etc.&lt;/p&gt;
 &lt;p&gt;A mi pero si me pongo a pensarlo, me tiro un buen rato haciendo memoria de qué series o películas he visto. Y de ahí me surge la necesidad, ¿hay alguna aplicación para el móvil u ordenador en el que se pueda anotar las pelis/series vistas e incluso poder valorarlas? Claro! Debe haber cientos, pero encontrar una que a mi me funcione, me ha costado. Aquí os pongo la lista de aplicaciones que he probado (ojo! todas son para Android, y todas son gratuitas o tienen un plan gratis):&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Image of a TV remote controller" loading="lazy" src="/images/tv-series.webp"></p>
+<p>Uno de mis hobbies es ver series de televisión y películas (tanto en el cine como en la tele). Al acabar el año, aparecen recopilatorios de las series y pelis que has visto en el último año, cual te ha gustado mas, etc.</p>
+<p>A mi pero si me pongo a pensarlo, me tiro un buen rato haciendo memoria de qué series o películas he visto. Y de ahí me surge la necesidad, ¿hay alguna aplicación para el móvil u ordenador en el que se pueda anotar las pelis/series vistas e incluso poder valorarlas? Claro! Debe haber cientos, pero encontrar una que a mi me funcione, me ha costado. Aquí os pongo la lista de aplicaciones que he probado (ojo! todas son para Android, y todas son gratuitas o tienen un plan gratis):</p>
+<ul>
+<li>
+<p><strong><a href="https://letterboxd.com/">Letterboxd</a>:</strong> Se trata de una red social, en la que se pueden valorar las películas vistas. La he probado, es bonito, funciona bien pero, ¿que pasa con las series? Por eso decidí que no es la mejor opción. Por esa misma razón descarté otras como Moviebase, SeriesGuide, Cinetrak, entre otras.</p>
+</li>
+<li>
+<p><strong><a href="https://www.imdb.com/">IMDb</a>:</strong> Esta aplicación permite trackear pelis y series, y funciona bien, en función de tus puntuaciones te recomienda otro contenido que te pueda gustar. Pero después de probarla me resultó un poco dificil sacar un listado de pelis/series vistas en el año.</p>
+</li>
+<li>
+<p><strong><a href="https://www.justwatch.com/es">JustWatch</a>:</strong> El lado positiva de esta es que ademas de permitirme puntuar pelis y series, me da recomendaciones de contenidos que me puedan interesar y, algo muy bueno, es que para cualquier contenido te dice en qué plataforma está disponible. Como todo, no se ajusta al 100% a mis gustos, ya que no es una red social, pero es la que mas se acerca a lo que estaba buscando.</p>
+</li>
+</ul>
+<p>Aunque la ganadora por ahora es JustWatch, continuaré buscando a ver si hay otra que me guste mas.</p>
+<p>¿Y tu conoces alguna otra aplicación que cumpla con mis necesidades? Te agradecería que me lo dejes en los comentarios!</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Libros para 2024</title>
@@ -62,6 +359,22 @@
       <description>&lt;p&gt;&lt;img alt=&#34;Image of books I read in 2024&#34; loading=&#34;lazy&#34; src=&#34;https://javierbarbaran.com/images/books2024.webp&#34;&gt;&lt;/p&gt;
 &lt;p&gt;Este año, como propósito para el año nuevo me he planteado leer mas (que otros años). Conseguirlo no es difícil, ya que no suelo leer mucho, así que el objetivo que me he fijado es leer 5 libros en este año. Puede parecer poco, pero para mi significará establecer un buen hábito.&lt;/p&gt;
 &lt;p&gt;Y aquí está la lista de los libros que, a priori, he seleccionado para leer:&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Image of books I read in 2024" loading="lazy" src="/images/books2024.webp"></p>
+<p>Este año, como propósito para el año nuevo me he planteado leer mas (que otros años). Conseguirlo no es difícil, ya que no suelo leer mucho, así que el objetivo que me he fijado es leer 5 libros en este año. Puede parecer poco, pero para mi significará establecer un buen hábito.</p>
+<p>Y aquí está la lista de los libros que, a priori, he seleccionado para leer:</p>
+<h3 id="piensa-como-un-monje-entrena-tu-mente-para-la-paz-interior-y-consigue-una-vida-plena"><a href="https://www.amazon.es/Piensa-como-monje-interior-Divulgaci%C3%B3n/dp/8425358027">Piensa como un monje: Entrena tu mente para la paz interior y consigue una vida plena. <em>Jay Shetty</em>.</a></h3>
+<p>Este es el libro que estoy leyendo actualmente y el primero del año. Ya llevo leídas tres cuartas partes del libro y está muy bien! Eso sí, hay párrafos que tengo que leer dos veces, para poder extraer todo el aprendizaje que lleva dentro. Es muy muy recomendable.</p>
+<h3 id="the-phoenix-project-a-novel-about-it-devops-and-helping-your-business-win"><a href="https://www.amazon.es/Phoenix-Project-Devops-Helping-Business/dp/1942788290/ref=sr_1_1?__mk_es_ES=%C3%85M%C3%85%C5%BD%C3%95%C3%91&amp;crid=2IIFQZGW86WCA&amp;keywords=The&#43;Phoenix&#43;Project%3A&#43;A&#43;Novel&#43;about&#43;IT%2C&#43;DevOps%2C&#43;and&#43;Helping&#43;Your&#43;Business&#43;Win&amp;qid=1706785440&amp;sprefix=the&#43;phoenix&#43;project&#43;a&#43;novel&#43;about&#43;it&#43;devops&#43;and&#43;helping&#43;your&#43;business&#43;win%2Caps%2C284&amp;sr=8-1">The Phoenix Project: A Novel about IT, DevOps, and Helping Your Business Win. <em>Gene Kim, Kevin Behr, George Spafford</em>.</a></h3>
+<p>Ha sido un regalo de Navidad, y un libro que llevaba tiempo queriendo leer. Al parecer muestra, de una forma desenfada, el desencuentro entre Dev y Ops, y como se llega al DevOps.</p>
+<h3 id="deep-work-rules-for-focused-success-in-a-distracted-world"><a href="https://www.amazon.es/Deep-Work-Focused-Success-Distracted/dp/0349411905/ref=sr_1_2?crid=2OUTYY2AFA9JP&amp;keywords=deep&#43;work&amp;qid=1706785495&amp;sprefix=deep%2Caps%2C97&amp;sr=8-2">Deep Work. Rules For Focused Success In A Distracted World. <em>Cal Newport</em>.</a></h3>
+<p>Este libro tengo ganas de leerlo porque, aunque parece obvio, pero trabajar concentrado en estos tiempos es complicado.</p>
+<h3 id="la-sombra-del-viento"><a href="https://www.amazon.es/Sombra-Viento-Biblioteca-Carlos-Zaf%C3%B3n/dp/8408163434/ref=sr_1_1?crid=2QSWNWYP6QIAZ&amp;keywords=la&#43;sombra&#43;del&#43;viento&amp;qid=1706786598&amp;sprefix=la&#43;sombra&#43;del&#43;%2Caps%2C111&amp;sr=8-1">La sombra del viento. <em>Carlos Ruiz Zafón</em>.</a></h3>
+<p>Todo no va a ser libros de aprendizaje, así que me he decidido por esta novela super famosa. Todo aquel que suele leer, me lo recomienda. La cosa es que hace unos años lo empecé pero no acabó de engancharme, le daré otra oportunidad!</p>
+<h3 id="catching-fire-the-hunger-games-2"><a href="https://www.amazon.es/Catching-Fire-Hunger-Games-Trilogy-ebook/dp/B006NXI58M/ref=sr_1_1?crid=1L8Q1I06PHRPV&amp;dib=eyJ2IjoiMSJ9.LT8bmE3VsNJlwvgFe0-eoe5KQ8DBoT3HD9G9fLCb60vv-Qq2SbY3Xd44ClYuRD0kzoTCZWtT-MgapvsK9wOBOQMlIvYR_pf51yxLXshYZ6V2QTpARkP_ufki2aWqklaSFW8KZQcm-IBuK5LHB2iCBcxeKF-WjTRyZiPQalxXcYxsd0MZgQnzGPyo5eTpOmJy2L8Orxpcs3xvXVror0pWsOgp4idqgrLvQdnK5p-zxpIlFNr2FyeJ3lVZvT2kFr8gwOMKewNgOYDZQBCu0qYbzjHjOtngnEJzFRzRYY-ViR5gA3gC0Re-xynOHBXx51FvIRKDSdkINTrv5WLciml51b0GdbgyoKDegBF6ofQhZDS30j7tReOW91r-0tr1EjqO8d9zb3N57VWE0Nn2ZeaA5cMibXN_ORx2eySzpqJEZQ7XoBwnyZxBM771_38jjjb8.AaYQNcyv9QctZC5xfuMvGPx3ygDjLv-E7i7BG3JI30Y&amp;dib_tag=se&amp;keywords=hunger&#43;games&#43;catching&#43;fire&amp;qid=1738876460&amp;sprefix=hunger&#43;games&#43;catching&#43;%2Caps%2C123&amp;sr=8-1">Catching fire. The Hunger Games 2. <em>Suzanne Collings</em>.</a></h3>
+<p>Me compré la saga y he leído los dos primeros libros, pero después vi la trilogía de las películas y leer el libro perdió un poco de encanto, porque ya se como acaba. No obstante, no me gusta dejar la saga a medias, así que voy a leerlo.</p>
+<p>Eso es todo! Queda aquí mi compromiso de lectura este año, a final de 2024 pondré una actualización y también estará en mi perfil de <a href="https://www.goodreads.com/user/show/110068486-javier-barbaran">GoodReads</a>.</p>
+<p>¿Y tu que vas a leer este año?</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Clean code</title>
@@ -70,6 +383,18 @@
       <guid>https://javierbarbaran.com/es/posts/cleancode/</guid>
       <description>&lt;p&gt;&lt;img alt=&#34;Portada del libro Clean Code&#34; loading=&#34;lazy&#34; src=&#34;https://javierbarbaran.com/images/cleancode.webp&#34;&gt;&lt;/p&gt;
 &lt;p&gt;En todos los aspectos productivos de la sociedad, la calidad de los productos es fundamental. En cuanto a software, es exactamente lo mismo, sólo que es un producto «especial». Y por ello, en la mayoría de los casos el cliente no puede o no sabe «evaluar» la calidad del resultado que se le proporciona, fijándose sólamente si cumple los requisitos que se fijaron tanto en apariencia como en funcionamiento, sin importar cómo está hecho por dentro ni con que nivel de calidad. Sin embargo, la calidad del software desarrollado es fundamental para evitar futuros errores, para que añadir o modificar la funcionalidad del software no sea una pesadilla ni cueste una barbaridad, entre otras razones.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Portada del libro Clean Code" loading="lazy" src="/images/cleancode.webp"></p>
+<p>En todos los aspectos productivos de la sociedad, la calidad de los productos es fundamental. En cuanto a software, es exactamente lo mismo, sólo que es un producto «especial». Y por ello, en la mayoría de los casos el cliente no puede o no sabe «evaluar» la calidad del resultado que se le proporciona, fijándose sólamente si cumple los requisitos que se fijaron tanto en apariencia como en funcionamiento, sin importar cómo está hecho por dentro ni con que nivel de calidad. Sin embargo, la calidad del software desarrollado es fundamental para evitar futuros errores, para que añadir o modificar la funcionalidad del software no sea una pesadilla ni cueste una barbaridad, entre otras razones.</p>
+<p>En las empresas de desarollo de software, suele ser una práctica común imponer plazos para la ejecución de desarrollos que, por lo general, son incumplibles para los equipos de desarrollo software, bien por compromisos con el cliente, por costes, o por la razón que sea. Por ello se fuerza al equipo a desarrollar el software a toda velocidad para minimizar el retraso en la entrega (sí, hay que asumir que habrá retraso). Y para ello en muchos casos se llega a los plazos a costa de sacrificar lo que es básico y fundamental: el uso de metodologías de desarrollo que aseguran un mínimo de calidad, como por ejemplo, desarrollo orientado a pruebas (o del inglés, Test Driven Development, TDD), el uso de herramientas de integración contínua o ir refactorizando el código a medida que se va desarrollando, evitando asi la duplicidad de código, haciendo el código legible, siguiendo el principio de unica responsabilidad (o del inglés Single Responsability Principle, SRP) en las clases y métodos, entre otras muchas más reglas que forman parte de lo que se llama en la actualidad «Clean Code». Esto, son malas, muy malas noticias, ya que el resultado es que se conseguirá un producto software «funcionando» en un corto plazo de tiempo y con poco personal, ¿pero a que precio? A costa de que el software desarrollado será muy complejo de mantener, no existirán pruebas unitarias que verifiquen el correcto funcionamiento del sistema por lo que al incluir nuevas funcionalidades tendremos las dudas de si algún efecto lateral habrá roto alguna otra cosa, y que probablemente la legibilidad del código sea muy discutible.</p>
+<p>En el blog de <a href="http://www.javiergarzas.com/">Javier Garzas</a> (muy recomendable) creo recordar que leí un post en el que se dice, muy acertadamente, que la función de los ingenieros de software es la intentar, con toda su pasión, hacer ver a la empresa que la calidad del software no solo es recomendable, sino que es fundamental, y que, por supuesto implica que inicialmente el desarrollo será menos rápido, pero los beneficios a largo plazo son abismales. Y se continuaba con una analogía, un poco extrema, pero que pone de manifiesto lo que acabo de escribir:</p>
+<p>Un enfermo que está a punto de ser operado de apendicitis, en el quirófano, ve al cirujano limpiandose las manos y su instrumental y le dice al cirujano: <em>-«Vamos, doctor, no se lave las manos, da igual, pero opereme ya, yo le pago y le digo que no hay tiempo que perder»-</em></p>
+<p>El cirujano, como es su deber, no accede a la petición del enfermo, y defenderá a toda costa su necesidad de lavar su instrumental y sus manos, antes de iniciar la intervención. Ya que, aunque tardará menos tiempo en hacer el trabajo, probablemente en el postoperatorio sufra consecuencias graves que se podrían haber evitado.</p>
+<p>Pues justo esa es la misión del equipo de desarrollo respecto a la empresa: Hacer ver la importancia de usar Clean Code, o que se asuman las consecuencias de un desarrollo rápido y de mala calidad.</p>
+<p>Y para todos los que no lo tengan muy claro, ¿que es eso de «Clean Code»?. Pues buscando en Internet se pueden ver wikipedia, blogs y blogs hablando sobre el tema. Pero yo encontré un libro titulado «Clean Code», sin más. En este <a href="https://www.amazon.es/Clean-Code-Handbook-Software-Craftsmanship/dp/0132350882/ref=tmm_pap_swatch_0?_encoding=UTF8&amp;qid=&amp;sr=">enlace</a> está disponible en Amazon, ví las críticas (todas muy buenas) y no me lo pensé, lo compré. El título, como se puede ver, es toda la una declaración de intenciones. Y la verdad es que el libro no defrauda en absoluto.</p>
+<p>En mi opinión el libro es muy exhaustivo cubriendo todos los aspectos relacionados con una buena programación, con ejemplos de que se debe y que no se debe hacer. La mayoría direis que todo esto se explica en la carrera, pero hoy en día cada vez hay mas programadores no informáticos, y aunque se haya explicado siempre es bueno tener en mente lo que está bien de lo que no. Por ello, desde mi humilde opinión, creo que este libro debería ser de obligada lectura para todos los profesionales de la informática (hayan estudiado informática o no).</p>
+<p>En el libro se abarcan aspectos mas allá del clean code, tales como concurrencia, patrones de diseño, y que en ciertos casos, dan consejos que para un informático, deberían ser triviales, pero que son muy muy importantes de recordar, especialmente trabajando en una empresa donde se piden cambios y nuevos desarrollos «para ayer», con el objetivo de … eso mismo, escribir «clean code» y que estemos orgullosos de lo que hemos escrito.</p>
+<p>¿Es este el único libro? Para nada, hay un montón de buenos libros y enlaces a de blogs al respecto de Clean Code, Desarrollo orientado a test (o del inglés, TDD), y otras metodologías. Pero, personalmente, este libro en particular me ha parecido especialmente claro, directo y en definitiva, útil.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Google Nexus 2012 y Android 5.0.2</title>
@@ -77,6 +402,20 @@
       <pubDate>Sun, 25 Jan 2015 16:00:00 +0100</pubDate>
       <guid>https://javierbarbaran.com/es/posts/googlenexus2012-android502/</guid>
       <description>&lt;p&gt;Mi Nexus 7 es del año 2012, no está rooteada y hace como dos semanas recibí la actualización 5.0.2! Por fin iba a probar el «Material Design»… pero nada más lejos de la realidad, empecé a notar que &lt;strong&gt;tardaba en encender&lt;/strong&gt;, que &lt;strong&gt;las animaciones y transiciones eran muy penosas, le costaba abrir el navegador&lt;/strong&gt; con una pagina web… en fín, todo &lt;em&gt;&lt;strong&gt;problemas de rendimiento&lt;/strong&gt;&lt;/em&gt; que achaqué al Android nuevo ya que los problemas comenzaron después de la actualización&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Mi Nexus 7 es del año 2012, no está rooteada y hace como dos semanas recibí la actualización 5.0.2! Por fin iba a probar el «Material Design»… pero nada más lejos de la realidad, empecé a notar que <strong>tardaba en encender</strong>, que <strong>las animaciones y transiciones eran muy penosas, le costaba abrir el navegador</strong> con una pagina web… en fín, todo <em><strong>problemas de rendimiento</strong></em> que achaqué al Android nuevo ya que los problemas comenzaron después de la actualización</p>
+<p>Teniendo en cuenta que a fecha de hoy, no parece que haya ninguna actualización 5.0.3 o superior a la vista, pensé… o la arreglo o tengo un pisapapeles con la marca Nexus.</p>
+<p>Después de buscar en Internet constaté que hay algunos usuarios de Nexus 7 (especialmente la versión de 2012) con problemas con esta versión. Pero la mayoría de problemas estan relacionados con el WiFi o el Bluethooth y no tanto con el rendimiento. En este enlace, se muestran algunas soluciones:</p>
+<p><a href="http://www.gottabemobile.com/2014/12/29/android-5-0-2-problems-fixes/">http://www.gottabemobile.com/2014/12/29/android-5-0-2-problems-fixes/</a></p>
+<p>Para mi problema había dos soluciones:</p>
+<ol>
+<li>Meterme en un menú escondido de Google y hacer una serie de operaciones</li>
+<li>Restaurar la tablet a los valores de fabrica, con lo cual perdería toda la información, aplicaciones, etc.</li>
+<li>Rootear la tableta e instalarle el Android KitKat, que me iba bien.</li>
+</ol>
+<p>En cualquier caso, parece que la solución estaba en borrar la información y las aplicaciones. Pues bien, no he encontrado la solución en ninguna de las tres anteriores.</p>
+<p>Tenía instalada una aplicación para <em>alargar la duración de la bateria</em> (no pongo el nombre para no fastidiarlos) y pensé que esa aplicación podría entrar en conflicto con el nuevo Android 5.0.2 cuya ventaja es que se supone que alarga la duración de la batería. <strong>La desinstalé, y LISTO!</strong> La tableta va igual de bien que con KitKat.</p>
+<p>Así que como conclusión, si estais leyendo este post porque teneis algun problema con la Nexus 7, antes de hacer algo muy complicado, revisad vuestras aplicaciones, dudad de las últimas que hayais instalado, y que pueda que no estén actualizadas para su funcionamiento con la nueva versión de Android y desinstaladlas, si no funciona, ya os podeis poner a rootear,</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Fog computing</title>
@@ -86,6 +425,16 @@
       <description>&lt;p&gt;&lt;img alt=&#34;Paisaje con niebla&#34; loading=&#34;lazy&#34; src=&#34;https://javierbarbaran.com/images/fog.webp&#34;&gt;&lt;/p&gt;
 &lt;p&gt;Pues sí, hoy, 3 de enero de 2015 curioseando en Internet me topo con el concepto de “Fog Computing” o computación en la niebla. ¿Y qué es eso de &lt;em&gt;Fog Computing&lt;/em&gt;? ¿Es acaso otro nuevo concepto más relacionado con el marketing que un concepto real?&lt;/p&gt;
 &lt;p&gt;Bueno, investigando un poco más encuentro más y más información y el resultado es que “Fog Computing” se define como una extensión del Cloud Computing que está especialmente enfocado para las necesidades del “Internet Of Things” (IoT), con el objetivo de que este tipo de sistemas de escalen mejor, y sean más reactivos. ¿Cómo? Haciendo que los dispositivos embebidos puedan tomar decisiones sin necesidad de ir a la nube para tomarlas, siempre que sea posible y que no se necesite ninguna información adicional ni involucre a otro dispositivo.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Paisaje con niebla" loading="lazy" src="/images/fog.webp"></p>
+<p>Pues sí, hoy, 3 de enero de 2015 curioseando en Internet me topo con el concepto de “Fog Computing” o computación en la niebla. ¿Y qué es eso de <em>Fog Computing</em>? ¿Es acaso otro nuevo concepto más relacionado con el marketing que un concepto real?</p>
+<p>Bueno, investigando un poco más encuentro más y más información y el resultado es que “Fog Computing” se define como una extensión del Cloud Computing que está especialmente enfocado para las necesidades del “Internet Of Things” (IoT), con el objetivo de que este tipo de sistemas de escalen mejor, y sean más reactivos. ¿Cómo? Haciendo que los dispositivos embebidos puedan tomar decisiones sin necesidad de ir a la nube para tomarlas, siempre que sea posible y que no se necesite ninguna información adicional ni involucre a otro dispositivo.</p>
+<p>Básicamente el IoT se compone básicamente de Cloud Computing y de dispositivos hardware desplegados en el mundo, conectados a la nube. El concepto de Fog Computing se centra en el procesamiento de datos entre el hardware y la nube. Por ejemplo, imaginemos una puerta con cerradura electrónica y un lector RFID que controla el acceso a una sala, con el concepto de Fog Computing la propia puerta podrá decidir abrir o no la puerta sin la necesidad de ir a la nube para chequear la credencial, con el consiguiente ahorro de datos, batería, etc. ¿Qué ocurriría en Cloud Computing? ¿Sería necesario ir a la nube a consultar esta información? ¿Qué ocurriría si no tenemos conexión o la red va muy lenta? En ese caso, estaríamos en la puerta esperando un buen rato o incluso no conseguiríamos acceder, aunque tuviésemos las credenciales correctas.</p>
+<p>Entonces, ¿es el Fog Computing lo mismo que el Cloud Computing? Básicamente la respuesta depende de la definición que queramos aplicar al concepto de Cloud Computing. Nadie dice que en el Cloud Computing no se pueda procesar cierta información en los dispositivos locales, de hecho ese es el objetivo de utilizar dispositivos cada vez más “inteligentes” y con mayor capacidad de cómputo, poder procesar cierta información antes de enviarla a la nube.</p>
+<p>Por tanto, como conclusión, y siempre como opinión personal, el Fog Computing es un concepto muy llamativo, que incluso es útil para clarificar la forma de trabajar de los dispositivos podríamos decir que en ciertos casos, pero si consideramos el Cloud Computing como una definición muy amplia, se puede considerar el Fog Computing como un subconjunto de éste.</p>
+<p>Recursos:</p>
+<p><a href="http://bitelia.com/2014/04/fog-computing">http://bitelia.com/2014/04/fog-computing</a></p>
+<p><a href="http://www.cisco.com/web/about/ac50/ac207/crc_new/university/RFP/rfp13078.html">http://www.cisco.com/web/about/ac50/ac207/crc_new/university/RFP/rfp13078.html</a></p>
+]]></content:encoded>
     </item>
     <item>
       <title>Instalar Java JDK en Ubuntu 10.04 Lucyd Lynx</title>
@@ -93,6 +442,13 @@
       <pubDate>Sat, 16 Mar 2013 16:00:00 +0100</pubDate>
       <guid>https://javierbarbaran.com/es/posts/jdk-ubuntu1004/</guid>
       <description>&lt;p&gt;Hace poco que he formateado mi Ubuntu y al volver a instalar todo, no he podido encontrar fácilmente la maquina virtual de Java. Intenté instalarlo con el nombre jdk, pero me decía que el paquete hacia referencia a otro y que probablemente estaba obsoleto. ¿Que hice después, irme a la página de Oracle desde donde descargué el último JDK, pero a la hora de asociarlo con mi Ubuntu, tampoco funcionaba. Total, que después de un buen rato buscando en Internet, estoy viendo que ha cambiado de nombre y no es JDK, sino que es,  sorpresa!!, OpenJDK.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Hace poco que he formateado mi Ubuntu y al volver a instalar todo, no he podido encontrar fácilmente la maquina virtual de Java. Intenté instalarlo con el nombre jdk, pero me decía que el paquete hacia referencia a otro y que probablemente estaba obsoleto. ¿Que hice después, irme a la página de Oracle desde donde descargué el último JDK, pero a la hora de asociarlo con mi Ubuntu, tampoco funcionaba. Total, que después de un buen rato buscando en Internet, estoy viendo que ha cambiado de nombre y no es JDK, sino que es,  sorpresa!!, OpenJDK.</p>
+<p>Así que os dejo aquí los pasos que tuve que hacer para instalarlo:</p>
+<p>(Tened en cuenta que en el momento de escribir este post la versión de Java era la 6, asi que tenedlo en cuenta y poned el número de la versión que querais instalar)</p>
+<p><code>sudo apt-get install openjdk-6-jdk</code></p>
+<p><code>apt-cache search jdk</code></p>
+<p>Con estas dos sencillas opciones se instala. Espero que os sirva.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>MOOCs, ¿El futuro de la enseñanza?</title>
@@ -101,6 +457,41 @@
       <guid>https://javierbarbaran.com/es/posts/moocs/</guid>
       <description>&lt;p&gt;Voy a estrenar el blog hablando en la primera entrada sobre los llamados MOOCs o en español «cursos abiertos on-line y masivos». Probablemente mucha gente que lea este articulo sabrá de que se trata, pero para los que no, os dejo aquí la referencia a la &lt;a href=&#34;https://es.wikipedia.org/wiki/Massive_Open_Online_Course&#34;&gt;wikipedia&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;¿Porque hablar de MOOCs? Pues porque en los últimos meses he visto que están apareciendo cada vez mas este tipo de portales (los enumero mas abajo). Tanto es así que hace una semana encontré y me inscribí en un curso para aprender Android en el portal Miriada X, que básicamente es un portal MOOC en castellano.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Voy a estrenar el blog hablando en la primera entrada sobre los llamados MOOCs o en español «cursos abiertos on-line y masivos». Probablemente mucha gente que lea este articulo sabrá de que se trata, pero para los que no, os dejo aquí la referencia a la <a href="https://es.wikipedia.org/wiki/Massive_Open_Online_Course">wikipedia</a>.</p>
+<p>¿Porque hablar de MOOCs? Pues porque en los últimos meses he visto que están apareciendo cada vez mas este tipo de portales (los enumero mas abajo). Tanto es así que hace una semana encontré y me inscribí en un curso para aprender Android en el portal Miriada X, que básicamente es un portal MOOC en castellano.</p>
+<p>A continuación os resumo ventajas e inconvenientes de este tipo de enseñanza:</p>
+<ul>
+<li>
+<p>Ventajas: Casi todas, son gratuitos, al ser online cada alumno se organiza y accede al curso cuando quiere y desde donde quiera (siempre que haya acceso a Internet).</p>
+</li>
+<li>
+<p>Desventajas: No tendremos ningún certificado de haberlo hecho. En el estado actual, lo mas que pueden proporcionar es un documento diciendo que has hecho el curso, pero entiendo que su validez será dudosa, ya que es difícil controlar que la persona que hace el curso es realmente esa persona y no otra (probablemente el uso de certificados digitales sería una gran idea, pero aun así haría falta alguna otra medida adiciona).</p>
+</li>
+</ul>
+<p>Volviendo al título del artículo, la verdad que la pregunta es un tanto retórica, ya que es imposible predecir la evolución de estas herramientas. Pero una cosa es segura, las Universidades, y centros de formación presenciales como tal, nunca se quedarán vacíos por culpa de los MOOCs. Sin embargo, los MOOCs son una opción más, y una muy buena opción en estos tiempos que corren, ya que es cada vez mas difícil y más caro llegar a la Universidad, o tener la plaza en el ciclo formativo que quieres. Es más, en el futuro, cuando la oferta de cursos MOOCs sea mucho más amplia y tenga cierto reconocimiento global, creo que en muchos casos los alumnos que escojan un itinerario correcto de cursos MOOCs es muy probable que tengan una preparación para el mercado laboral que no tenga mucho que envidiarle a la de los estudiantes en centros presenciales.  Desde un punto de vista práctico, aunque la mayoría de la materia explicada en los cursos está de una forma y otra dispersa por Internet, lo realmente atractivo de los MOOCs es poder disponer de la información recopilada, y contada desde un punto de vista didáctico  de modo que cualquier persona, de una forma gratuita, a cualquier hora, en cualquier sitio, pueda simplemente ponerse a aprender.</p>
+<p>En definitiva, este tipo de cursos abren la puerta a que gente que quiere aprender y ampliar sus conocimientos, pero no pueden acceder a cursos presenciales por diferentes razones: problemas de horario, porque el curso al que se quieren apuntar tenga cubiertas todas las plazas, por problemas económicos ya que muchos son muy caros. De modo que el límite de cuanto se quiere aprender solo lo pone cada persona.</p>
+<p>Otro punto positivo es que en la situación económica española con los niveles de desempleo que tenemos en la actualidad, los MOOCs son una gran idea para aquellas personas que por desgracia han caido en el paro, ya que es posible formarse y reciclarse tan sólo con un ordenador y conexión a Internet, y hacerlo a horas que no interrumpan para acudir a entrevistas de trabajo o hacer otras actividades.</p>
+<p>Pues bien, escribo este articulo con el animo de que le sea de ayuda a todas aquellas personas con ganas de aprender. Y para ello creo que el articulo será mas interesante si anoto aquí todos los portales de MOOCs que conozco hasta la fecha:</p>
+<p><strong>En castellano:</strong></p>
+<ul>
+<li><strong>MiriadaX:</strong> En castellano sólo conozco este portal. Es bastante novedoso ya que comenzó su andadura el pasado día 1 de febrero. Como ya os he comentado, es donde me he inscrito a hacer un curso de Android. Lo novedoso de este portal es que  está formada por Universidades hispanoamericanas dentro de la red universia, lo que da ciertas garantías de que los contenidos van ser adecuados.</li>
+</ul>
+<p>Esta bastante bien, solo hecho en falta la creación de itinerarios de cursos que lleven a poder obtener un máster o incluso ¿porqué no?, una carrera universitaria, aunque imagino que todo se andará.  Respecto a mi experiencia personal, por ahora puedo deciros que es bastante buena, ya que teniendo en cuenta que es una plataforma recién inaugurada y que tienen 50.000 alumnos inscritos en sus cursos, no han tenido problemas serios (o yo no los he experimentado). Es muy fácil registrarse en el portal, y más fácil aún inscribirse en un curso. Respecto al material del curso, no puedo deciros mucho aún porque sólo he hecho los primeros módulos iniciales, pero por ahora está muy bien estructurado.</p>
+<p>La plataforma da 3 semanas para realizar cada módulo. Por ahora los cursos tienen fecha de inicio y de fin, pero desde mi punto de vista creo que si es un curso online, ¿no sería mejor permitir a los usuarios que me inscriban cuando quieran y en el momento de formalizar la inscripción esa sea la fecha de inicio del curso? De este modo si por ejemplo hay alguien interesado en aprender Android y se entera de que existe este curso dentro de 1 mes, ¿tendrá que esperar a la siguiente edición para poder cursarlo?. Por ahora no se sabe si podrán dar algún tipo de certificación, pero siendo sinceros, alguien que se apunta a este tipo de cursos no lo hace para ponerlo en el curriculum, sino por aprender, o por lo menos esa es mi opinión (aunque si proporcionase un certificado de haber hecho el curso  sería perfecto!)</p>
+<p><strong>En inglés:</strong></p>
+<ul>
+<li><strong>theWEU</strong></li>
+</ul>
+<p><a href="https://www.theweu.com/">The World Education University</a>: Se trata de un portal MOOC creado en los Estados Unidos, que aún no se ha lanzado pero que tiene muy buena pinta, puesto que ya tienen disponible en su web un catalogo de los posibles cursos, masteres y carreras universitarias que se pueden realizar (Sí, habéis leído bien, carreras y másteres universitarios), la oferta de estudios es simplemente impresionante. Habrá que ver cómo funciona cuando se ponga en marcha (principios de febrero) pero por ahora, es una opción muy atractiva que dará la posibilidad de realizar estudios universitarios a <em><strong>todas</strong></em> las personas del planeta, que dispongan de conexión a Internet.</p>
+<ul>
+<li><strong>Coursera</strong></li>
+</ul>
+<p><strong>Coursera:</strong> En resumen es el MiriadaX en inglés, ya que está compuesto por 33 universidades (casi todas de habla anglosajona, aunque alguna hay francesa).</p>
+<p>Antes de seguir os adelanto que no he usado este portal aún. Es el portal mas antiguo de los tres que enumero en este artículo, y por tanto es el que más alumnos tiene por ahora (en la web dicen que 2.500.000 aproximadamente). Tiene una oferta de cursos bastante amplia en una gran multitud de áreas de conocimiento.</p>
+<p><strong>Conclusion</strong>
+Respecto a certificación, proporcionan un certificado de haber acabado el curso, pero no se hasta que punto está reconocido.</p>
+<p>En resumen, que como veis las MOOCs crecen sin parar ofreciendo mucho conocimiento, al mejor precio, gratis. Y con los mejores horarios, los que te vengan mejor. Como ya he comentado anteriormente, seguro que me dejo otras opciones en el tintero, pero las que pongo aquí creo que son las mas conocidas.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Bruselas</title>
@@ -109,6 +500,30 @@
       <guid>https://javierbarbaran.com/es/posts/brussels/</guid>
       <description>&lt;p&gt;Debido a una reunión en la Comisión Europea para la revisión de un proyecto de investigación europeo en el que trabajé (&lt;em&gt;SMEPP&lt;/em&gt;), tuve la oportunidad de visitar, aunque brevemente, Bruselas, en Bélgica.&lt;/p&gt;
 &lt;p&gt;Me alojé en un hotel situado en el distrito financiero de Bruselas. Su ubicación era bastante buena, ya que estaba cerca de la estación &lt;em&gt;Gare du Nord&lt;/em&gt; y a un agradable paseo del centro histórico y de la &lt;em&gt;Grand Place&lt;/em&gt;.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Debido a una reunión en la Comisión Europea para la revisión de un proyecto de investigación europeo en el que trabajé (<em>SMEPP</em>), tuve la oportunidad de visitar, aunque brevemente, Bruselas, en Bélgica.</p>
+<p>Me alojé en un hotel situado en el distrito financiero de Bruselas. Su ubicación era bastante buena, ya que estaba cerca de la estación <em>Gare du Nord</em> y a un agradable paseo del centro histórico y de la <em>Grand Place</em>.</p>
+<h3 id="un-vistazo-a-la-vida-en-bruselas">Un vistazo a la vida en Bruselas</h3>
+<p>Durante esta visita y la reunión, que tuvo lugar en las oficinas de la Comisión Europea, pude observar el estilo de vida de Bruselas. Como en la mayoría de los países de Europa Central, la hora del almuerzo es a las 12, y es muy común que la gente coma un sándwich con ensalada o sopa, muchas veces disfrutándolo en el parque más cercano si hace buen tiempo.</p>
+<h3 id="una-experiencia-enriquecedora-a-nivel-profesional">Una experiencia enriquecedora a nivel profesional</h3>
+<p>Desde el punto de vista profesional, asistir a una de las revisiones del proyecto en las oficinas de la Comisión Europea fue una experiencia increíble. Me hizo sentir que estaba trabajando en algo realmente importante a nivel europeo. Para mí, incluso un detalle tan simple como llevar la acreditación temporal para acceder al recinto fue emocionante en sí mismo.</p>
+<p>A lo largo del proyecto, aprendí mucho sobre el proceso de desarrollo y las evaluaciones periódicas de la Comisión, lo que sin duda me ayudó a crecer como ingeniero.</p>
+<h3 id="descubriendo-la-capital-europea">Descubriendo la capital europea</h3>
+<p>A nivel personal, este viaje me dio la oportunidad de visitar la capital de Europa. Aunque la visita fue breve, logré ver algunos de los lugares imprescindibles, incluso con el poco tiempo disponible.</p>
+<p>No podía faltar la <em>Grand Place</em>, un lugar icónico de la ciudad que no necesita presentación. Mires donde mires dentro de la plaza, encontrarás monumentos históricos impresionantes. Como era de esperar, durante mi visita la plaza estaba llena de gente: locales que iban y venían del trabajo, turistas como yo explorando la zona y, por supuesto, cámaras de fotos por todas partes.</p>
+<h3 id="un-paseo-por-el-corazón-de-bruselas">Un paseo por el corazón de Bruselas</h3>
+<p>Una vez en el centro, es fácil perderse en las calles cercanas a la <em>Grand Place</em> mientras se busca el famoso <em>Manneken Pis</em>. Afortunadamente, hay señales en las calles aledañas que facilitan su localización.</p>
+<p>Durante mi búsqueda, me encontré con numerosas tiendas de productos típicos belgas, como gofres y, por supuesto, el famosísimo chocolate belga. Desde las marcas más exclusivas, como <em>Godiva</em>, hasta pequeñas tiendas de barrio que ofrecían probar sus fuentes de chocolate, la oferta era irresistible.</p>
+<p>Después de un agradable paseo por el centro, y tras degustar unos bombones deliciosos y hacer algunas compras, finalmente encontré el famoso <em>Manneken Pis</em>.</p>
+<p>En esta ocasión, la estatua del niño estaba al natural, sin ningún disfraz. Por lo visto, es una tradición vestirlo con distintos trajes típicos para celebrar eventos locales. Me costó un poco, pero conseguí sacar una foto sin que apareciera ninguna cabeza de turista en el encuadre.</p>
+<h3 id="descubrimientos-inesperados">Descubrimientos inesperados</h3>
+<p>Mientras caminaba por el centro, me topé con una estatua de bronce de Cristo. En ese momento no tenía idea de qué era, pero al investigarlo después descubrí que se trataba del <em>Cristo de Everard Serclaes</em>. Junto a la estatua, había un flujo constante de turistas tomándose fotos y tocándole el brazo, ya que al parecer trae buena suerte.</p>
+<p>Seguí caminando hasta llegar a unos jardines, cuyo nombre desconocía en ese momento (el problema de no llevar una guía de viaje), pero que más tarde descubrí que eran los jardines <em>Mont des Arts</em>. Es un sitio muy recomendable, no solo por su belleza, sino también por las impresionantes vistas panorámicas de la ciudad.</p>
+<h3 id="despedida-con-una-tradición-belga">Despedida con una tradición belga</h3>
+<p>No podía marcharme de Bruselas sin probar una cerveza local, así que de camino al hotel me detuve en una terraza y disfruté de una <em>Duvel</em>, mientras veía los últimos rayos de sol desaparecer.</p>
+<h3 id="un-motivo-para-volver">Un motivo para volver</h3>
+<p>Como puedes ver, me quedaron muchos lugares por visitar en Bruselas. Pero con el tiempo limitado que tenía antes de mi regreso, logré conocer bastante. Eso sí, ahora tengo una excelente razón para volver algún día y visitar el <em>Atomium</em>, entre muchos otros sitios que quedaron pendientes.</p>
+<p>Recomiendo mucho visitar Bruselas. Es una ciudad espectacular y, además, su excelente ubicación la convierte en un punto estratégico para conocer otras ciudades europeas impresionantes, como <em>Brujas, Gante, Amberes</em> y <em>Lieja</em>, que están a muy poca distancia.</p>
+]]></content:encoded>
     </item>
   </channel>
 </rss>

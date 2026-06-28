@@ -14,6 +14,50 @@
       <pubDate>Sat, 16 May 2026 00:00:00 +0000</pubDate>
       <guid>https://javierbarbaran.com/en/posts/self-hosted-ai-trainer/</guid>
       <description>How I put together a self-hosted fitness assistant using Ollama, n8n, and Telegram — no subscriptions, no cloud, no data leaving my house.</description>
+      <content:encoded><![CDATA[<p>When you sign up at a gym, they hand you a generic routine in a mobile app that doesn&rsquo;t account for your progress, injuries, or how you&rsquo;re feeling that day — and none of that carries over to planning the next session. What about those days when you just don&rsquo;t feel like going? The ideal solution is an AI agent that takes all of that into account to plan your next workout, and that nudges and motivates you on the days you&rsquo;d rather skip. And ideally: free, and private.</p>
+<p>For me, the answer was obviously yes. So I decided to build my own — and learn a lot along the way!</p>
+<h2 id="the-idea">The idea</h2>
+<p>I wanted a training assistant that actually <em>knew</em> me: my goals, my history, what I&rsquo;d done the previous week, whether I&rsquo;d slept badly, whether I was in a strength or a cutting phase. And that, based on all of that, would suggest a plan for the day. Plus, it had to be able to send me motivational Telegram messages reminding me it was time to train, and asking me to report back.</p>
+<p>Nothing a human coach can&rsquo;t do. But I wanted it done by an AI agent I controlled completely, without sending my personal data to any external server, and without paying yet another monthly subscription.</p>
+<p>I called the resulting agent <strong>Carson</strong> (yes, like the butler from Downton Abbey) — my local AI personal trainer.</p>
+<h2 id="the-ingredients">The ingredients</h2>
+<p>Here&rsquo;s the stack, explained as simply as possible:</p>
+<p><strong>Ollama</strong> is a tool that lets you run AI models directly on your own computer or server, with no internet connection required. It acts as the AI engine — Carson&rsquo;s brain. I used the <code>llama3.2:3b</code> model, a compact version that runs on modest hardware.</p>
+<p><strong>n8n</strong> is a visual automation platform, similar to Zapier or Make, but one you can install on your own server. I used it to design all the workflows: when the bot runs, what data it collects, how it passes that to the AI, and what it sends back to the user.</p>
+<p><strong>PostgreSQL</strong> is the database where everything is stored: the user profile, logged training sessions, and the history of generated plans.</p>
+<p><strong>Telegram</strong> is the interface. I didn&rsquo;t build any app — I simply created a Telegram bot that I chat with to log workouts, request my daily plan, or receive reminders.</p>
+<p><strong>Proxmox</strong> is the system I run at home to virtualise servers. The whole stack runs in lightweight containers on my home server, with no dependency on any cloud provider.</p>
+<p><strong>Cloudflare Tunnel</strong> — and here&rsquo;s the detail nobody tells you about.</p>
+<p>When you install n8n on your own server, it&rsquo;s completely isolated from the outside world. It has no public URL. Your router doesn&rsquo;t know it exists, your home IP changes periodically, and even if you wanted to forward a port so Telegram could reach it, you&rsquo;d be exposing your home network directly to the internet.</p>
+<p>The problem is that Telegram works via webhooks: when someone messages your bot, Telegram needs to call <em>your</em> URL to deliver the message. If n8n has no public URL, the bot receives nothing.</p>
+<p>Cloudflare Tunnel solves this cleanly. Instead of letting the outside world reach your server, your server opens an outbound connection to Cloudflare, which acts as the relay. The result: a stable public HTTPS URL, no open ports, no exposed IP, and completely free for this use case.</p>
+<p>This step is missing from most n8n + Telegram tutorials, and it&rsquo;s exactly where most people get stuck wondering why their bot never responds.</p>
+<h2 id="how-it-works-in-practice">How it works in practice</h2>
+<p>When I wake up in the morning, Carson already knows what I did yesterday. If I logged any activity on Strava (running, cycling, tennis&hellip;), it takes that into account. It also considers what my last training session was and how the progression is going.</p>
+<p>The basic flow looks like this:</p>
+<pre tabindex="0"><code>1. Retrieve current profile and goals from PostgreSQL
+2. Query recent training history (last 7 days)
+3. Fetch the latest Strava activity (distance, effort, type)
+4. Build a prompt with all that context
+5. Send it to Ollama → get the training plan
+6. Deliver the plan to the user via Telegram
+</code></pre><p><img alt="Imagen Workflow n8n" loading="lazy" src="/images/n8nworkflow.webp"></p>
+<p>It also has an onboarding flow for new users: it asks a series of questions to understand their goals, fitness level, available equipment, and preferences. All of that gets stored and the AI uses it in every subsequent interaction.</p>
+<p>When training time comes around, a series of motivational messages from the AI agent arrive to encourage me to train that day.</p>
+<h2 id="what-i-learned">What I learned</h2>
+<p><strong>Automating complex workflows is more accessible than it looks.</strong> n8n has a reasonable learning curve and lets you connect very different pieces with barely any code. The most interesting part was designing the context passed to the AI well — a vague prompt gets a vague response.</p>
+<p><strong>Small models have real limits.</strong> <code>llama3.2:3b</code> is impressive for the hardware it requires, but honestly its responses tend to be generic and it doesn&rsquo;t consistently follow the output format you ask for. If you want better quality, you need a larger model, and that means more hardware.</p>
+<p><strong>n8n is more powerful than it looks at first glance.</strong> The visual workflow editor makes iteration very fast. The hard part wasn&rsquo;t building the automation — it was designing the data model and conversation flow so that context accumulated correctly over time.</p>
+<p><strong>The cost of privacy.</strong> Running everything locally means you&rsquo;re the system administrator. If something breaks, you fix it. That&rsquo;s the price of owning your data.</p>
+<h2 id="is-it-worth-building">Is it worth building?</h2>
+<p>If you&rsquo;re a technical person curious about AI and self-hosting, absolutely yes. Not just for the end result, but for everything you learn along the way: automation, language models, prompt design, API integration.</p>
+<p>If you&rsquo;re looking for an AI trainer without the technical overhead, a tool like ChatGPT with a well-crafted prompt will probably give you comparable results with far less effort.</p>
+<p>But where Carson has no competition is privacy and long-term cost. My training data never leaves the house. No subscription to cancel, no API costs, and no terms of service that change overnight.</p>
+<h2 id="the-full-workflow">The full workflow</h2>
+<p>If you want to set it up yourself, here&rsquo;s the workflow ready to import directly into n8n:</p>
+<p>📥 <a href="/files/AI_personal_trainer_public.json">Download workflow (JSON)</a></p>
+<p>Once imported you&rsquo;ll need to reconnect your own Telegram, Ollama, PostgreSQL, and Strava credentials. The <strong>Call Onboarding</strong> node I leavee it to you so you can practise.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Home server: A mini PC, Proxmox and way too much enthusiasm</title>
@@ -21,6 +65,103 @@
       <pubDate>Mon, 15 Sep 2025 00:00:00 +0000</pubDate>
       <guid>https://javierbarbaran.com/en/posts/homeserver/</guid>
       <description>How I set up my home server with a Beelink S12 Pro, why I chose Proxmox VE and what services I&amp;rsquo;m running on it.</description>
+      <content:encoded><![CDATA[<h1 id="building-a-home-server-with-a-mini-pc">Building a home server with a mini PC</h1>
+<p>Having a server at home opens up a huge range of possibilities. I&rsquo;d been thinking about setting one up for a while, and when I finally got started, I realised that half the process was simply deciding what to buy and what to install. So what is a home server actually good for? There are obvious advantages like cutting SaaS costs or gaining privacy, but there&rsquo;s one that matters more to me than all the others: <em>learning</em>.</p>
+<p>In this post I&rsquo;ll walk through the process, the options I considered and why I ended up building my server around a <strong>Beelink S12 Pro</strong> running <strong>Proxmox VE</strong>.</p>
+<h2 id="why-a-mini-pc">Why a mini PC?</h2>
+<p>The first decision is form factor. The most common options are:</p>
+<ul>
+<li><strong>An old PC or laptop from the cupboard.</strong> It works, but it&rsquo;s usually noisy, consumes a lot of power and takes up too much space.</li>
+<li><strong>A Raspberry Pi.</strong> Small and incredibly power-efficient, but limited in RAM and processing power for running several services at once.</li>
+<li><strong>A NAS.</strong> A solid choice if storage is the main priority, but the price climbs quickly.</li>
+<li><strong>A mini PC.</strong> Small, silent, low power consumption, reasonable price. Clear winner.</li>
+</ul>
+<h2 id="the-mini-pcs-i-considered">The mini PCs I considered</h2>
+<p>In 2025, there are three families that make sense for a home lab:</p>
+<p><strong>Intel N95 / N100</strong> is probably the most popular choice right now for this kind of use. Very good energy efficiency, full virtualisation support and highly competitive prices. The N100 is more efficient than the N95; the N95 wins slightly on raw performance but at the cost of a bit more power draw. There are countless manufacturers building models around these chips, and the difference between them is usually minimal: what varies is the connectivity, the stock RAM and the after-sales support.</p>
+<p><strong>Mac Mini</strong> deserves a mention because it&rsquo;s one of the most well-known options on the market. Performance is excellent and power consumption is surprisingly low, but for me the problem is the price — clearly higher than a Chinese mini PC — and I don&rsquo;t need something like that to get started.</p>
+<p><strong>Fanless mini PCs</strong> (no fan). Fully passive models exist, and they&rsquo;re very quiet as a result. The downside is that passive cooling limits sustained performance and adds a noticeable premium to the price.</p>
+<h2 id="the-final-decision-beelink-s12-pro">The final decision: Beelink S12 Pro</h2>
+<p>I went with the <strong>Beelink S12 Pro</strong> running an <strong>Intel N100</strong>. The reasons were straightforward:</p>
+<ul>
+<li>Good value for money</li>
+<li>Very low power consumption</li>
+<li>16 GB of RAM</li>
+<li>NVMe SSD included</li>
+<li>Compact size</li>
+</ul>
+<p><img alt="Beelink S12 Pro" loading="lazy" src="/images/beelink.webp"></p>
+<p>The downside is that there&rsquo;s no dedicated GPU, so AI workloads are limited to small models that run reasonably on CPU. It&rsquo;s not the most powerful mini PC on the market, but it&rsquo;s one of the most balanced for a home lab. My goal isn&rsquo;t to run enterprise infrastructure — it&rsquo;s to run several services reliably and efficiently.</p>
+<h2 id="the-operating-system">The operating system</h2>
+<p>With the hardware sorted, the next question was what to install. There are basically three paths:</p>
+<p><strong>Linux + Docker directly</strong> is the most popular option and the easiest to understand. You install Debian or Ubuntu Server, spin up services with Docker Compose and you&rsquo;re done. It works very well, but everything shares the same host: if something goes wrong at the OS level, everything goes down together.</p>
+<p><strong>TrueNAS or Unraid</strong> are interesting when the focus is a home NAS and your own personal cloud storage. That wasn&rsquo;t my use case.</p>
+<p><strong>Proxmox VE</strong> was something I&rsquo;d never heard of before — and yet it&rsquo;s what I chose. It&rsquo;s a virtualisation platform based on Debian that lets you manage virtual machines and LXC (<a href="https://en.wikipedia.org/wiki/LXC">LinuX Containers</a>) containers from a fairly comfortable web interface. The main advantage is isolation: each service lives in its own environment. If I break a container, everything else keeps running. If I want to experiment with something unusual, I do it in a throwaway VM and delete it without a trace.</p>
+<p>It&rsquo;s not the simplest option to start with, but the learning curve pays for itself.</p>
+<h2 id="installing-proxmox-ve">Installing Proxmox VE</h2>
+<p>The installation process is simpler than it looks. Proxmox ships its system as an ISO image, so the first step is writing it to a USB drive.</p>
+<p>On Windows, the most convenient tool for this is <strong>Balena Etcher</strong>: download the ISO from the official Proxmox website, open Etcher, select the image and the drive, and in a few minutes you have a working installer. No fuss.</p>
+<p>With the USB drive ready, it&rsquo;s time to boot the Beelink from it. To do that you need to access the system&rsquo;s boot menu: on the S12 Pro, you do this by pressing the right key immediately after powering on (in my case <strong>F7</strong>, though it can vary by model). From there you select the USB drive as the boot device and the Proxmox installer loads on its own.</p>
+<p>The installer itself is a fairly guided graphical wizard. It basically asks for:</p>
+<ul>
+<li>The disk to install the system on</li>
+<li>Network configuration (IP address, gateway, DNS)</li>
+<li>The node name</li>
+<li>A password for the root user</li>
+</ul>
+<p>Ten minutes later the system is installed. You pull out the USB drive, the machine reboots and you can access the Proxmox web interface from any browser on your local network at <code>https://SERVER-IP:8006</code>.</p>
+<p><img alt="Proxmox VE installation complete" loading="lazy" src="/images/proxmox-finished.webp"></p>
+<p>From that point on, everything is managed from the browser.</p>
+<h2 id="key-concepts-in-proxmox-ve">Key concepts in Proxmox VE</h2>
+<p>Before starting to deploy services, there are two concepts worth understanding properly.</p>
+<h3 id="lxc-lightweight-containers">LXC: lightweight containers</h3>
+<p>LXC containers share the host system&rsquo;s kernel. This means lower memory usage, lower CPU overhead and almost instant startup. They&rsquo;re ideal for lightweight services like DNS servers, proxies or any application that doesn&rsquo;t need a very specific environment.</p>
+<h3 id="vms-full-virtual-machines">VMs: full virtual machines</h3>
+<p>Virtual machines run completely independently, with their own kernel and operating system. In exchange, they consume more resources and take longer to start. They&rsquo;re the right choice when you need maximum compatibility or isolation, or when the application itself recommends it.</p>
+<h3 id="what-do-i-use">What do I use?</h3>
+<p>My approach is simple:</p>
+<blockquote>
+<p>If something can run comfortably in an LXC, I run it in an LXC.</p></blockquote>
+<p>I only use virtual machines when they offer a clear advantage.</p>
+<h2 id="how-the-server-is-organised">How the server is organised</h2>
+<p>My current setup is fairly straightforward:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>proxmox-node
+</span></span><span style="display:flex;"><span>│
+</span></span><span style="display:flex;"><span>├── CT 100 - alpine-adguard
+</span></span><span style="display:flex;"><span>├── CT 101 - tailscale
+</span></span><span style="display:flex;"><span>├── CT 102 - n8n
+</span></span><span style="display:flex;"><span>├── CT 103 - ollama
+</span></span><span style="display:flex;"><span>├── CT 104 - postgresql
+</span></span><span style="display:flex;"><span>│
+</span></span><span style="display:flex;"><span>└── VM 200 - home-assistant
+</span></span></code></pre></div><p>Lightweight services in LXC, more complex services in VMs. This keeps resource usage under control and makes administration simpler.</p>
+<h2 id="services-im-running">Services I&rsquo;m running</h2>
+<h3 id="adguard-home">AdGuard Home</h3>
+<p>Acts as a DNS server for my entire home network. It blocks ads at the network level, filters domains and gives visibility into the DNS traffic of every connected device. Deployed in an LXC container, it barely uses any resources.</p>
+<h3 id="home-assistant">Home Assistant</h3>
+<p>It&rsquo;s always caught my interest — it&rsquo;s a home automation management system. Where it really shines is in automations: it also collects data from sensors and integrates with practically any smart device you have at home. In this case I used a virtual machine because that&rsquo;s what Home Assistant recommends.</p>
+<h3 id="tailscale">Tailscale</h3>
+<p>A VPN that lets me access my home network from anywhere without opening ports. Setup is very straightforward and connections are secure.</p>
+<h3 id="n8n">n8n</h3>
+<p><a href="https://n8n.io">n8n</a> is a workflow automation tool, similar in concept to Zapier or Make, but one you can self-host. It lets you connect applications and services together through a visual node-based interface and build fairly complex automations without writing code. It&rsquo;s one of the services I&rsquo;ve been getting the most out of lately.</p>
+<h3 id="postgresql">PostgreSQL</h3>
+<p>Most of the services I set up end up needing some kind of database, and I&rsquo;d rather have a single centralised PostgreSQL instance than spin up a separate database per container. It&rsquo;s cleaner, easier to maintain and backups become much simpler.</p>
+<h3 id="ollama">Ollama</h3>
+<p>With all the AI hype right now, I wanted to experiment with local AI. I&rsquo;ve installed Ollama with a few small models to run tests. One important caveat: an Intel N100 was not designed for this. That said, it&rsquo;s perfectly valid for learning, running experiments and using lightweight models — all without depending on external services.</p>
+<h2 id="what-i-might-add-later">What I might add later</h2>
+<p>As with any home lab, the list of ideas never ends. Some possibilities on my radar:</p>
+<ul>
+<li>Jellyfin</li>
+<li>Nextcloud</li>
+<li>Grafana + Prometheus</li>
+<li>Immich</li>
+<li>Nginx Proxy Manager</li>
+</ul>
+<p>For now I&rsquo;m trying to keep things simple and only add new services when I actually need them. And being realistic, my Beelink can&rsquo;t handle much more — but maybe in the future I&rsquo;ll upgrade to a more powerful device or even a proper NAS… who knows!</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>Setting up a home server with a mini PC turned out to be much simpler than I expected. The Beelink S12 Pro offers plenty of power for a wide range of home services, and Proxmox VE provides the flexibility to experiment without fear of breaking anything.</p>
+<p>The combination of the two has let me build a stable, efficient and — above all — enjoyable platform to maintain. And as tends to happen in the world of self-hosting, once you start there&rsquo;s always another service to try.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>First steps with a fresh Ubuntu 24.04</title>
@@ -29,6 +170,46 @@
       <guid>https://javierbarbaran.com/en/posts/ubuntu24firststeps/</guid>
       <description>&lt;p&gt;I just installed Ubuntu 24.04 LTS on a 2015 MacBook Air to give it a second life. Surprise! All the laptop&amp;rsquo;s functionalities work perfectly: trackpad, WiFi, special function keys, and even sleep mode when closing the lid. Additionally, the system&amp;rsquo;s speed is noticeably superior compared to macOS.&lt;/p&gt;
 &lt;p&gt;Now that I have a fresh Ubuntu installation, what steps should I follow? After researching online, I&amp;rsquo;ve gathered some of the recommended first tasks:&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>I just installed Ubuntu 24.04 LTS on a 2015 MacBook Air to give it a second life. Surprise! All the laptop&rsquo;s functionalities work perfectly: trackpad, WiFi, special function keys, and even sleep mode when closing the lid. Additionally, the system&rsquo;s speed is noticeably superior compared to macOS.</p>
+<p>Now that I have a fresh Ubuntu installation, what steps should I follow? After researching online, I&rsquo;ve gathered some of the recommended first tasks:</p>
+<p>Updating the system
+Keeping the system updated is very important to get the latest security patches and an optimized system.</p>
+<p><strong>1. First, update the local package index by running the following command in the terminal:</strong></p>
+<p><code>sudo apt update</code></p>
+<p>Then, upgrade the packages to their latest versions with this command:</p>
+<p><code>sudo apt upgrade</code></p>
+<p>Finally, open the App Center to check if any applications have pending updates.</p>
+<p><strong>2. Get familiar with the GNOME environment</strong>
+Although I have used Linux and specifically Ubuntu before, I use Windows daily. GNOME is very intuitive, but it&rsquo;s a good idea to spend some time exploring its options, menus, applications, and generally getting familiar with the system.</p>
+<p><strong>3. Customize the desktop</strong>
+In the Settings menu, you&rsquo;ll find tools to personalize the system. The Appearance section is especially useful, where you can enable dark mode, change the wallpaper, and adjust the position of the taskbar.</p>
+<p><strong>4. Install your preferred software</strong>
+The easiest way to install software is by using the App Center, where you&rsquo;ll find many popular applications.</p>
+<p>In my case, I have already installed some basic applications that I use frequently and will add more as needed:</p>
+<ul>
+<li><strong>Brave</strong>, this browser looks great, and I want to try it. Ubuntu comes with Firefox by default.</li>
+<li><strong>Visual Studio Code</strong>, a very versatile software development environment.</li>
+<li><strong>Element</strong>, a Matrix client.</li>
+</ul>
+<p><strong>5. Security first: Enable and configure the firewall</strong>
+Ubuntu includes the UFW (Uncomplicated Firewall), which is very simple to configure and effective. To configure it, use these terminal commands.</p>
+<p>To check the current firewall status:</p>
+<p><code>sudo ufw status</code></p>
+<p>By default, it will be inactive, so activate it with this command:</p>
+<p><code>sudo ufw enable</code></p>
+<p>Then, set a minimal policy by denying incoming connections by default and allowing outgoing ones:</p>
+<p><code>sudo ufw default deny incoming</code></p>
+<p><code>sudo ufw default allow outgoing</code></p>
+<p>Next, allow exceptions for browsing the Internet (enabling HTTP and HTTPS ports) and for accessing the computer via SSH:</p>
+<p><code>sudo ufw allow http</code></p>
+<p><code>sudo ufw allow https</code></p>
+<p><code>sudo ufw allow ssh</code></p>
+<p><strong>6. More advanced steps</strong>
+Many guides mention the possibility of enabling <strong>Flatpak</strong>, an alternative to Snap, Ubuntu&rsquo;s default package manager. Each has its advantages and disadvantages, so it&rsquo;s advisable to do some research before making a decision. <a href="https://itsfoss.com/flatpak-vs-snap/">You can find more details about both package systems at this link</a>.</p>
+<p><strong>Conclusion</strong>
+My last experience with Ubuntu was a few years ago, and now that I’ve returned to it, I can say the evolution has been impressive. It has improved in compatibility with older hardware and now offers a much more polished and efficient experience. In my case, installing Ubuntu on my MacBook Air was a great decision: the device went from being barely usable to having excellent speed, ease of use, and full compatibility.</p>
+<p>With these steps, you now have a solid foundation to start exploring Ubuntu!</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Installing Ubuntu on a Macbook Air from 2015</title>
@@ -36,6 +217,38 @@
       <pubDate>Fri, 25 Oct 2024 16:00:00 +0100</pubDate>
       <guid>https://javierbarbaran.com/en/posts/ubuntu-macbook/</guid>
       <description>&lt;p&gt;&lt;strong&gt;I&amp;rsquo;ve got a 2015 MacBook Air&lt;/strong&gt; with an Intel i5-5240U processor featuring 4 cores, 4 GB of RAM, and a 128 GB hard drive. Although I’ve always updated it to the latest versions of macOS (something that’s becoming increasingly complicated due to limited disk space), I made the mistake of installing macOS Monterey. This caused the MacBook to become terribly slow—to the point where I barely used it… it became nothing more than a paperweight.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><strong>I&rsquo;ve got a 2015 MacBook Air</strong> with an Intel i5-5240U processor featuring 4 cores, 4 GB of RAM, and a 128 GB hard drive. Although I’ve always updated it to the latest versions of macOS (something that’s becoming increasingly complicated due to limited disk space), I made the mistake of installing macOS Monterey. This caused the MacBook to become terribly slow—to the point where I barely used it… it became nothing more than a paperweight.</p>
+<p>The installation and usage experience with Ubuntu has improved a lot since the last time I tried it about six or seven years ago. The process is super simple and effective. Thanks to Ubuntu, my laptop has regained its speed! Now I’ll walk you through the installation process step by step:</p>
+<h3 id="prerequisites">Prerequisites</h3>
+<ul>
+<li>
+<p><strong>The old laptop/desktop</strong> and a bit of motivation.</p>
+</li>
+<li>
+<p><strong>An USB drive of at least 8 GB</strong> (in my case, I used a 128 GB one, which is more than enough).</p>
+</li>
+</ul>
+<h3 id="step-by-step-installation-of-ubuntu">Step-by-Step Installation of Ubuntu</h3>
+<p><strong>1. Download Ubuntu:</strong> First, download the Ubuntu image from <a href="https://ubuntu.com/download/desktop">its official website</a>. You can do this from the same laptop (if it’s still usable) or from another computer, as I did.
+<strong>Which version should you choose?</strong> I recommend the latest LTS (Long-Term Support) version, which guarantees 5 years of maintenance and security updates. I installed Ubuntu 24.04 LTS.</p>
+<p><strong>2. Create a Bootable USB:</strong> The downloaded image is in .iso format, which is a disk image. To create the bootable USB on Windows, I used the program Balena Etcher, which is simple and effective. This software basically follows three steps:</p>
+<p><img alt="Balena Etcher" loading="lazy" src="/images/balenaetcher.webp"></p>
+<ul>
+<li><strong>Select the image:</strong> Click on “Flash from file” and choose the .iso file you downloaded.</li>
+<li><strong>Select the destination drive:</strong> Make sure to choose the USB drive and not your computer’s hard drive.</li>
+<li><strong>Start the process:</strong> Verify that everything is correct and click on “Flash”. The writing and verification may take a few minutes.</li>
+</ul>
+<p><img alt="Balena Etcher flashing" loading="lazy" src="/images/balenaetcherflashing-c.webp"></p>
+<h3 id="installing-ubuntu-on-the-macbook">Installing Ubuntu on the MacBook</h3>
+<p><strong>1. Boot from the USB Drive:</strong> Connect the USB drive to the MacBook (which should be turned off), and turn it on while holding down the Option/Alt (⌥) key. The recognized boot disks will appear, and you must select the USB drive icon.</p>
+<p><img alt="Balena Etcher flasing" loading="lazy" src="/images/startmacsystem-c.webp"></p>
+<p><strong>2. Try Before Installing:</strong> Once Ubuntu starts, it offers you two options: “Try” or “Install Ubuntu”. I recommend choosing “Try” to check if it recognizes all the important drivers. In my case, it recognized everything! From the backlit keyboard to the trackpad, WiFi, and the special keys.</p>
+<p><strong>3. Install Ubuntu:</strong> When you’re ready, click on the installation icon that appears on the Ubuntu desktop. The process is completely guided and very intuitive. You only need to choose the language, keyboard layout, and time zone. After a few minutes, Ubuntu was installed and ready to use.</p>
+<h3 id="results-and-conclusions">Results and Conclusions</h3>
+<p>And voilà! My MacBook Air is alive again. With Ubuntu, its performance is much smoother, boot times are fast, and the user experience is excellent. Although I couldn’t compare the performance directly because I didn’t run tests before formatting macOS, I assure you that the change is incredible: the laptop flies!</p>
+<p>So, if you have an old computer and think that your only option is to recycle or throw it away, consider installing Linux. You can give it a second life with Ubuntu, Mint, or any other distribution. My recommendation is Ubuntu, because as I’ve mentioned, the process was simple and the result, fantastic.</p>
+<p>See you next time!</p>
+]]></content:encoded>
     </item>
     <item>
       <title>DietPi, the operating system to give new life to a Raspberry Pi 1</title>
@@ -44,6 +257,74 @@
       <guid>https://javierbarbaran.com/en/posts/dietpi-raspi1/</guid>
       <description>&lt;p&gt;&lt;img alt=&#34;Raspberry pi 1 image&#34; loading=&#34;lazy&#34; src=&#34;https://images.prismic.io/rpf-products/3dc09a41-c237-4d2c-a9b8-c92eb3dc98e8_B%2B+ANGLE+1+REFRESH.jpg?auto=compress%2Cformat&amp;fit=max&#34;&gt;&lt;/p&gt;
 &lt;p&gt;Do you have a Raspberry Pi 1 lying around and don’t know what to do with it? While searching the internet, I came across &lt;a href=&#34;https://dietpi.com/&#34;&gt;DietPi&lt;/a&gt;, a Debian-based distribution highly optimized for memory usage, disk space, and CPU usage. It is designed for single-board computers (SBCs), such as all versions of the Raspberry Pi, among others (like Odroid, Pine64, Radxa, Allo, ASUS, NanoPi, OrangePi, ASUS Tinker), as well as miniPCs, virtual machines, and even regular PCs.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Raspberry pi 1 image" loading="lazy" src="https://images.prismic.io/rpf-products/3dc09a41-c237-4d2c-a9b8-c92eb3dc98e8_B%2B+ANGLE+1+REFRESH.jpg?auto=compress%2Cformat&fit=max"></p>
+<p>Do you have a Raspberry Pi 1 lying around and don’t know what to do with it? While searching the internet, I came across <a href="https://dietpi.com/">DietPi</a>, a Debian-based distribution highly optimized for memory usage, disk space, and CPU usage. It is designed for single-board computers (SBCs), such as all versions of the Raspberry Pi, among others (like Odroid, Pine64, Radxa, Allo, ASUS, NanoPi, OrangePi, ASUS Tinker), as well as miniPCs, virtual machines, and even regular PCs.</p>
+<p>On the DietPi website, they showcase how optimized this Linux distribution is. You can check out a comparison with other SBCs and distributions <a href="https://dietpi.com/stats.html#distrostats">here</a>. Note! This comparison doesn’t claim that DietPi is better than other distributions, only that it is significantly lighter.</p>
+<p>Another major advantage of this distribution is its extensive software selection, making installation extremely simple for users. You can check out the complete list of available software <a href="https://dietpi.com/dietpi-software.html">here</a>.</p>
+<p>After reading about all the benefits of DietPi, I had to try it on my Raspberry Pi 1 to see how well it performs.</p>
+<h3 id="installing-dietpi-on-a-raspberry-pi-1">Installing DietPi on a Raspberry Pi 1</h3>
+<p>The DietPi website provides a detailed installation guide, which you can check out <a href="https://dietpi.com/docs/install/">here</a>. However, here’s a quick summary of my experience and the steps I followed (it was really simple):</p>
+<ol>
+<li>
+<p>Choose and download the image that corresponds to your miniPC (in my case, the Raspberry Pi 1).</p>
+</li>
+<li>
+<p>The downloaded file is not an .iso but a compressed archive. You need a program like 7zip to extract it easily.</p>
+</li>
+<li>
+<p>Using <a href="https://etcher.balena.io/">Balena Etcher</a>, flash the extracted image to the microSD card. After flashing the image, do not remove the microSD from your computer yet. Open the file explorer (if you’re using Windows) and look for the file <code>dietpi.txt</code>. This file allows you to preconfigure DietPi, so it automatically applies settings on first boot.</p>
+</li>
+</ol>
+<p>I opened it with Notepad++ and made a few modifications:</p>
+<p><code>AUTO_SETUP_LOCALE=es_ES.UTF-8</code> → Sets the regional locale.</p>
+<p><code>AUTO_SETUP_KEYBOARD_LAYOUT=es</code> → Configures the keyboard (useful for SSH connections).</p>
+<p><code>AUTO_SETUP_TIMEZONE=Europe/Madrid</code> → Sets the correct timezone.</p>
+<p><code>AUTO_SETUP_NET_WIFI_COUNTRY_CODE=ES</code> → (Optional) Defines the WiFi country code.</p>
+<p><code>AUTO_SETUP_NET_USESTATIC=1</code> → Enables a static IP address instead of DHCP.</p>
+<p><code>AUTO_SETUP_NET_STATIC_IP=192.168.0.100</code> → Sets a specific local IP for the Raspberry Pi.</p>
+<p><code>AUTO_SETUP_NET_STATIC_MASK=255.255.255.0</code> → Configures the network mask (usually left unchanged).</p>
+<p><code>AUTO_SETUP_NET_STATIC_GATEWAY=192.168.0.1</code> → Defines the router’s IP address.</p>
+<p><code>AUTO_SETUP_NET_STATIC_DNS=9.9.9.9 149.112.112.112</code> → Uses Quad9 as the DNS provider (you can change this).</p>
+<p><code>AUTO_SETUP_NET_HOSTNAME=DietPi</code> → Sets the Raspberry Pi’s hostname on the network.</p>
+<p><code>AUTO_SETUP_HEADLESS=1</code> → Disables HDMI output to save resources (since I’ll always use SSH).</p>
+<p><code>AUTO_SETUP_AUTOMATED=1</code> → Enables an automated installation using the predefined <code>dietpi.txt</code> settings.</p>
+<ol start="5">
+<li>After modifying dietpi.txt, I inserted the microSD into the Raspberry Pi, connected an Ethernet cable (it was easier than setting up a USB WiFi adapter), and powered it on.</li>
+</ol>
+<p>I was confident that my configurations would work, so I didn’t connect a monitor or keyboard. I simply waited for it to appear on my network at the configured IP. At first, I thought something had gone wrong… but voilà! After about 2–3 minutes (yes, I’m impatient), it showed up on the network, and I connected via SSH.</p>
+<p>Once connected, I could see the setup process in action. The system performed an initial <code>apt-get update</code> and asked a few questions:</p>
+<ul>
+<li>
+<p>Would I like to participate in anonymous statistics?</p>
+</li>
+<li>
+<p>Would I like to change the root and dietpi user passwords? (A must for security!)</p>
+</li>
+<li>
+<p>Should I keep the Raspberry Pi’s serial output enabled? (Useful for debugging, but if you don’t have a serial cable, it’s better to disable it to save resources.)</p>
+</li>
+</ul>
+<p><img alt="DietPi configuration screenshot" loading="lazy" src="/images/diet-pi-config.webp"></p>
+<p>The most interesting part is the &ldquo;Browse software&rdquo; option, which provides a huge list of installable software.</p>
+<p>At this point, I had DietPi up and running, but… what should I use it for? I started researching projects online, and recently, I’ve found <a href="wwww.reddit.com">Reddit</a> to be an amazing resource—it’s full of useful ideas!</p>
+<p>Here are some projects I found for a Raspberry Pi 1 running DietPi:</p>
+<ol>
+<li>
+<p>Pi-hole → A network-wide ad blocker that filters ads and tracking requests at the DNS level.</p>
+</li>
+<li>
+<p>A child&rsquo;s first computer → With a few tweaks and a friendly interface, it could be a great first PC for a kid.</p>
+</li>
+<li>
+<p>A centralized print server → To connect old non-networked printers.</p>
+</li>
+<li>
+<p>VPN server, Home Assistant, Retro gaming, or a Minecraft server → These options require more computing power (Raspberry Pi 3 or higher is recommended).</p>
+</li>
+</ol>
+<p>For now, I’ve decided to set up Pi-hole on my Raspberry Pi 1 to test how well it performs. Let’s see if it’s as good as people say!</p>
+<p>That’s it for now! In my next post, I’ll walk you through the Pi-hole installation process, how I configured it, and how it works—so you can decide if it’s something worth trying. See you next time! 🚀</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Where to store watched movies/series?</title>
@@ -53,6 +334,23 @@
       <description>&lt;p&gt;&lt;img alt=&#34;Image of a TV remote controller&#34; loading=&#34;lazy&#34; src=&#34;https://javierbarbaran.com/images/tv-series.webp&#34;&gt;&lt;/p&gt;
 &lt;p&gt;One of my hobbies is watching TV series and movies (both in theaters and at home). At the end of the year, all sorts of recaps appear, showing the movies and shows you’ve watched, which ones you liked the most, etc.&lt;/p&gt;
 &lt;p&gt;For me, though, if I try to remember everything I’ve watched, I end up spending a long time just thinking about it. That’s where my need arises: is there an app for mobile or computer where I can log the movies and series I’ve seen and even rate them? Of course! There must be hundreds, but finding one that actually works for me has been a challenge. Here’s a list of the apps I’ve tried (note: all are for Android, and all are free or have a free plan):&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Image of a TV remote controller" loading="lazy" src="/images/tv-series.webp"></p>
+<p>One of my hobbies is watching TV series and movies (both in theaters and at home). At the end of the year, all sorts of recaps appear, showing the movies and shows you’ve watched, which ones you liked the most, etc.</p>
+<p>For me, though, if I try to remember everything I’ve watched, I end up spending a long time just thinking about it. That’s where my need arises: is there an app for mobile or computer where I can log the movies and series I’ve seen and even rate them? Of course! There must be hundreds, but finding one that actually works for me has been a challenge. Here’s a list of the apps I’ve tried (note: all are for Android, and all are free or have a free plan):</p>
+<ul>
+<li>
+<p><strong><a href="https://letterboxd.com/">Letterboxd</a>:</strong> This is a social network where you can rate the movies you’ve watched. I tried it—it’s well-designed, works smoothly, but… what about TV series? That’s why I decided it wasn’t the best option. For the same reason, I ruled out other apps like Moviebase, SeriesGuide, and Cinetrak.</p>
+</li>
+<li>
+<p><strong><a href="https://www.imdb.com/">IMDb</a>:</strong> This app allows you to track both movies and TV series and works well. Based on your ratings, it recommends content you might like. However, after testing it, I found it a bit difficult to generate a list of all the movies and series I watched throughout the year.</p>
+</li>
+<li>
+<p><strong><a href="https://www.justwatch.com/es">JustWatch</a>:</strong> The biggest advantage of this app is that, in addition to letting me rate movies and series, it also provides recommendations for content I might enjoy. A great feature is that it tells you which platform each movie or show is available on. Like any app, it’s not a perfect fit for my preferences since it’s not a social network, but it’s the closest to what I was looking for.</p>
+</li>
+</ul>
+<p>For now, JustWatch is the winner, but I’ll keep looking to see if I find another app that I like even more.</p>
+<p>Do you know of any other apps that meet my needs? I’d love to hear your suggestions in the comments!</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Books for 2024</title>
@@ -62,6 +360,22 @@
       <description>&lt;p&gt;&lt;img alt=&#34;Image of books I read in 2024&#34; loading=&#34;lazy&#34; src=&#34;https://javierbarbaran.com/images/books2024.webp&#34;&gt;&lt;/p&gt;
 &lt;p&gt;This year, as a New Year&amp;rsquo;s resolution, I’ve decided to read more (than in previous years). Achieving this isn’t too difficult since I don’t usually read much, so the goal I’ve set for myself is to read 5 books this year. It may seem like a small number, but for me, it will mean establishing a good habit.&lt;/p&gt;
 &lt;p&gt;And here’s the list of books I’ve selected to read (at least for now):&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Image of books I read in 2024" loading="lazy" src="/images/books2024.webp"></p>
+<p>This year, as a New Year&rsquo;s resolution, I’ve decided to read more (than in previous years). Achieving this isn’t too difficult since I don’t usually read much, so the goal I’ve set for myself is to read 5 books this year. It may seem like a small number, but for me, it will mean establishing a good habit.</p>
+<p>And here’s the list of books I’ve selected to read (at least for now):</p>
+<h3 id="think-like-a-monk-train-your-mind-for-peace-and-purpose-every-day"><a href="https://www.amazon.es/Piensa-como-monje-interior-Divulgaci%C3%B3n/dp/8425358027">Think Like a Monk: Train Your Mind for Peace and Purpose Every Day. <em>Jay Shetty</em>.</a></h3>
+<p>This is the book I’m currently reading and the first of the year. I’m already three-quarters of the way through, and it’s great! However, there are paragraphs I need to read twice to fully grasp all the lessons inside. It’s highly, highly recommended.</p>
+<h3 id="the-phoenix-project-a-novel-about-it-devops-and-helping-your-business-win"><a href="https://www.amazon.es/Phoenix-Project-Devops-Helping-Business/dp/1942788290/ref=sr_1_1?__mk_es_ES=%C3%85M%C3%85%C5%BD%C3%95%C3%91&amp;crid=2IIFQZGW86WCA&amp;keywords=The&#43;Phoenix&#43;Project%3A&#43;A&#43;Novel&#43;about&#43;IT%2C&#43;DevOps%2C&#43;and&#43;Helping&#43;Your&#43;Business&#43;Win&amp;qid=1706785440&amp;sprefix=the&#43;phoenix&#43;project&#43;a&#43;novel&#43;about&#43;it&#43;devops&#43;and&#43;helping&#43;your&#43;business&#43;win%2Caps%2C284&amp;sr=8-1">The Phoenix Project: A Novel about IT, DevOps, and Helping Your Business Win. <em>Gene Kim, Kevin Behr, George Spafford</em>.</a></h3>
+<p>This was a Christmas gift and a book I’ve wanted to read for a long time. Apparently, it humorously illustrates the conflict between Dev and Ops and how DevOps emerges from it.</p>
+<h3 id="deep-work-rules-for-focused-success-in-a-distracted-world"><a href="https://www.amazon.es/Deep-Work-Focused-Success-Distracted/dp/0349411905/ref=sr_1_2?crid=2OUTYY2AFA9JP&amp;keywords=deep&#43;work&amp;qid=1706785495&amp;sprefix=deep%2Caps%2C97&amp;sr=8-2">Deep Work. Rules For Focused Success In A Distracted World. <em>Cal Newport</em>.</a></h3>
+<p>I’m eager to read this book because, even though it seems obvious, staying focused while working is quite difficult nowadays.</p>
+<h3 id="la-sombra-del-viento"><a href="https://www.amazon.es/Sombra-Viento-Biblioteca-Carlos-Zaf%C3%B3n/dp/8408163434/ref=sr_1_1?crid=2QSWNWYP6QIAZ&amp;keywords=la&#43;sombra&#43;del&#43;viento&amp;qid=1706786598&amp;sprefix=la&#43;sombra&#43;del&#43;%2Caps%2C111&amp;sr=8-1">La sombra del viento. <em>Carlos Ruiz Zafón</em>.</a></h3>
+<p>Not everything has to be about learning, so I’ve chosen this super famous novel. Everyone who reads frequently recommends it to me. The thing is, I started it years ago but didn’t get hooked—so I’m giving it another chance!</p>
+<h3 id="catching-fire-the-hunger-games-2"><a href="https://www.amazon.es/Catching-Fire-Hunger-Games-Trilogy-ebook/dp/B006NXI58M/ref=sr_1_1?crid=1L8Q1I06PHRPV&amp;dib=eyJ2IjoiMSJ9.LT8bmE3VsNJlwvgFe0-eoe5KQ8DBoT3HD9G9fLCb60vv-Qq2SbY3Xd44ClYuRD0kzoTCZWtT-MgapvsK9wOBOQMlIvYR_pf51yxLXshYZ6V2QTpARkP_ufki2aWqklaSFW8KZQcm-IBuK5LHB2iCBcxeKF-WjTRyZiPQalxXcYxsd0MZgQnzGPyo5eTpOmJy2L8Orxpcs3xvXVror0pWsOgp4idqgrLvQdnK5p-zxpIlFNr2FyeJ3lVZvT2kFr8gwOMKewNgOYDZQBCu0qYbzjHjOtngnEJzFRzRYY-ViR5gA3gC0Re-xynOHBXx51FvIRKDSdkINTrv5WLciml51b0GdbgyoKDegBF6ofQhZDS30j7tReOW91r-0tr1EjqO8d9zb3N57VWE0Nn2ZeaA5cMibXN_ORx2eySzpqJEZQ7XoBwnyZxBM771_38jjjb8.AaYQNcyv9QctZC5xfuMvGPx3ygDjLv-E7i7BG3JI30Y&amp;dib_tag=se&amp;keywords=hunger&#43;games&#43;catching&#43;fire&amp;qid=1738876460&amp;sprefix=hunger&#43;games&#43;catching&#43;%2Caps%2C123&amp;sr=8-1">Catching fire. The Hunger Games 2. <em>Suzanne Collings</em>.</a></h3>
+<p>I bought the trilogy and read the first two books, but then I watched all the movies, and reading the final book lost a bit of its charm since I already know how it ends. However, I don’t like leaving a series unfinished, so I’m going to read it.</p>
+<p>That’s it! This is my reading commitment for the year. By the end of 2024, I’ll post an update, and it’ll also be on my <a href="https://www.goodreads.com/user/show/110068486-javier-barbaran">GoodReads</a> profile.</p>
+<p>And what about you? What are you planning to read this year?</p>
+]]></content:encoded>
     </item>
     <item>
       <title>About Me</title>
@@ -69,6 +383,17 @@
       <pubDate>Wed, 31 Jan 2024 00:00:00 +0000</pubDate>
       <guid>https://javierbarbaran.com/en/about/</guid>
       <description>Learn more about Javier Barbarán</description>
+      <content:encoded><![CDATA[<h2 id="hi-im-javier-barbarán-">Hi! I&rsquo;m Javier Barbarán 👋</h2>
+<p>I&rsquo;m a developer, writer, and technology enthusiast. In this blog, I share my ideas, projects, and learnings.</p>
+<h3 id="-experience">🚀 Experience</h3>
+<ul>
+<li>Software development with various technologies</li>
+<li>Creating technical and educational content</li>
+<li>Contributing to open-source projects</li>
+</ul>
+<h3 id="-contact">📩 Contact</h3>
+<p>If you&rsquo;d like to reach out, you can find me on <a href="https://www.linkedin.com/in/javierbarbaran/">LinkedIn</a> or <a href="https://x.com/javibarbaran">Twitter</a>.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Clean code</title>
@@ -77,6 +402,20 @@
       <guid>https://javierbarbaran.com/en/posts/cleancode/</guid>
       <description>&lt;p&gt;&lt;img alt=&#34;Portada del libro Clean Code&#34; loading=&#34;lazy&#34; src=&#34;https://javierbarbaran.com/images/cleancode.webp&#34;&gt;&lt;/p&gt;
 &lt;p&gt;In all productive aspects of society, product quality is essential. When it comes to software, it&amp;rsquo;s exactly the same—except that software is a special kind of product. For this reason, in most cases, the client cannot or does not know how to evaluate the quality of the delivered product. They only check whether it meets the specified requirements in terms of appearance and functionality, without considering how it was built or its level of quality. However, the quality of developed software is crucial to prevent future errors and ensure that adding or modifying functionality is not a nightmare or excessively costly, among other reasons.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Portada del libro Clean Code" loading="lazy" src="/images/cleancode.webp"></p>
+<p>In all productive aspects of society, product quality is essential. When it comes to software, it&rsquo;s exactly the same—except that software is a special kind of product. For this reason, in most cases, the client cannot or does not know how to evaluate the quality of the delivered product. They only check whether it meets the specified requirements in terms of appearance and functionality, without considering how it was built or its level of quality. However, the quality of developed software is crucial to prevent future errors and ensure that adding or modifying functionality is not a nightmare or excessively costly, among other reasons.</p>
+<p>In software development companies, it is common practice to impose deadlines for projects that are generally unachievable for development teams—whether due to client commitments, costs, or other reasons. As a result, teams are pressured to develop software as quickly as possible to minimize delivery delays (because, let’s face it, there will be delays). To meet these deadlines, developers often sacrifice essential development practices that ensure a minimum level of quality, such as Test-Driven Development (TDD), the use of continuous integration tools, or refactoring the code as it is written. These practices help eliminate code duplication, improve readability, and follow principles such as the Single Responsibility Principle (SRP), among many others that make up what is now known as Clean Code.</p>
+<p>This is bad news—very bad news. The result is that a software product will be delivered functionally in a short time and with minimal staff, but at what cost? The developed software will be incredibly difficult to maintain, there will be no unit tests to verify system functionality (meaning that adding new features may break something else without anyone realizing), and code readability will likely be questionable at best.</p>
+<p>On <a href="http://www.javiergarzas.com/">Javier Garzas&rsquo;s blog</a> (highly recommended), I remember reading a post stating—very accurately—that the role of software engineers is to passionately advocate to their companies that software quality is not just recommended but essential. Yes, ensuring quality means that development may initially be slower, but the long-term benefits are enormous. The post also included an analogy—a bit extreme, but it clearly illustrates the point:</p>
+<p>A patient about to undergo an appendectomy, already in the operating room, sees the surgeon washing their hands and instruments and says:
+<em>- &ldquo;Come on, doctor, don’t wash your hands, it doesn’t matter, just operate on me now! I’ll pay you, and I say there’s no time to waste.&rdquo; -</em></p>
+<p>Of course, the surgeon, as part of their duty, refuses the request and insists on sterilizing everything before proceeding. Yes, this takes extra time, but skipping it would likely lead to severe post-operative complications.</p>
+<p>And that is precisely the development team&rsquo;s mission when dealing with their company: to emphasize the importance of Clean Code or to accept the consequences of rushed, low-quality development.</p>
+<p>For those who are still unsure—what exactly is Clean Code? A quick search on the internet will bring up Wikipedia, blogs, and plenty of articles on the topic. But I found a book titled simply Clean Code. It&rsquo;s available on Amazon at this <a href="https://www.amazon.es/Clean-Code-Handbook-Software-Craftsmanship/dp/0132350882/ref=tmm_pap_swatch_0?_encoding=UTF8&amp;qid=&amp;sr=">link</a>. I checked the reviews (all excellent) and bought it without hesitation. As the title suggests, this book makes a strong statement of intent. And I have to say—it does not disappoint.</p>
+<p>In my opinion, the book is incredibly thorough, covering all aspects of good programming with clear examples of what should and shouldn’t be done. Some may argue that these concepts are taught in computer science degrees, but nowadays, more and more programmers come from non-CS backgrounds. And even if you&rsquo;ve learned these principles before, it’s always good to have them fresh in your mind. That’s why I firmly believe this book should be required reading for all software professionals—whether they have a formal CS background or not.</p>
+<p>Beyond Clean Code, the book also covers topics such as concurrency and design patterns. Some of its advice may seem trivial to experienced developers, but these reminders are incredibly important—especially in a corporate environment where new features and changes are constantly demanded yesterday. The goal? To write Clean Code and take pride in what we build.</p>
+<p>Is this the only book on the subject? Not at all. There are countless great books and blog posts on Clean Code, Test-Driven Development (TDD), and other methodologies. However, I personally found this book particularly clear, direct, and, above all, useful.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Google Nexus 2012 y Android 5.0.2</title>
@@ -84,6 +423,20 @@
       <pubDate>Sun, 25 Jan 2015 16:00:00 +0100</pubDate>
       <guid>https://javierbarbaran.com/en/posts/googlenexus2012-android502/</guid>
       <description>&lt;p&gt;My Nexus 7 is from 2012, it’s not rooted, and about two weeks ago, I received the 5.0.2 update! I was finally going to try Material Design… but nothing could be further from the truth. I quickly noticed that &lt;strong&gt;it took forever to turn on&lt;/strong&gt;, &lt;strong&gt;animations and transitions were painfully slow, and even opening the browser with a simple webpage&lt;/strong&gt; was a struggle… In short, all sorts of &lt;em&gt;performance issues&lt;/em&gt; that I blamed on the new Android version, since the problems started right after the update.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>My Nexus 7 is from 2012, it’s not rooted, and about two weeks ago, I received the 5.0.2 update! I was finally going to try Material Design… but nothing could be further from the truth. I quickly noticed that <strong>it took forever to turn on</strong>, <strong>animations and transitions were painfully slow, and even opening the browser with a simple webpage</strong> was a struggle… In short, all sorts of <em>performance issues</em> that I blamed on the new Android version, since the problems started right after the update.</p>
+<p>Considering that, as of today, there doesn’t seem to be any 5.0.3 or higher update on the horizon, I thought… either I fix it, or I’m left with a fancy Nexus-branded paperweight.</p>
+<p>After searching online, I found that some Nexus 7 users (especially the 2012 version) were experiencing issues with this update. However, most of the problems were related to WiFi or Bluetooth, rather than performance. This link lists some possible fixes:</p>
+<p><a href="http://www.gottabemobile.com/2014/12/29/android-5-0-2-problems-fixes/">http://www.gottabemobile.com/2014/12/29/android-5-0-2-problems-fixes/</a></p>
+<p>For my specific issue, I found three possible solutions:</p>
+<ol>
+<li>Access a hidden Google menu and follow a series of steps.</li>
+<li>Factory reset the tablet, which would erase all my data, apps, etc.</li>
+<li>Root the tablet and install Android KitKat, which had been working fine.</li>
+</ol>
+<p>In any case, it seemed like the solution involved deleting data and apps. Well, none of these three solutions worked for me.</p>
+<p>I had an app installed to <em>extend battery life</em> (I won’t mention the name to avoid any trouble), and I thought it might be conflicting with Android 5.0.2—since one of the new version’s selling points was improved battery life. <strong>I uninstalled it, and BOOM!</strong> The tablet was running as smoothly as it did with KitKat.</p>
+<p>So, in conclusion, if you’re reading this post because you&rsquo;re having issues with your Nexus 7, before trying anything complicated, check your apps! Be suspicious of the latest ones you installed, as they might not be updated to work with the new Android version. Uninstall them first. If that doesn’t fix it… well, then you can start thinking about rooting your device.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Fog computing</title>
@@ -93,6 +446,17 @@
       <description>&lt;p&gt;&lt;img alt=&#34;Paisaje con niebla&#34; loading=&#34;lazy&#34; src=&#34;https://javierbarbaran.com/images/fog.webp&#34;&gt;&lt;/p&gt;
 &lt;p&gt;So yes, today, January 3, 2015, while browsing the internet, I came across the concept of Fog Computing. And what exactly is &lt;em&gt;Fog Computing&lt;/em&gt;? Is it just another marketing buzzword rather than a real concept?&lt;/p&gt;
 &lt;p&gt;Well, after digging a little deeper, I found more and more information, and it turns out that Fog Computing is defined as an extension of Cloud Computing, specifically designed to meet the needs of the Internet of Things (IoT). The goal is to make these systems more scalable and responsive. How? By enabling embedded devices to make decisions on their own, without having to rely on the cloud—whenever possible and when no additional information or involvement from another device is required.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p><img alt="Paisaje con niebla" loading="lazy" src="/images/fog.webp"></p>
+<p>So yes, today, January 3, 2015, while browsing the internet, I came across the concept of Fog Computing. And what exactly is <em>Fog Computing</em>? Is it just another marketing buzzword rather than a real concept?</p>
+<p>Well, after digging a little deeper, I found more and more information, and it turns out that Fog Computing is defined as an extension of Cloud Computing, specifically designed to meet the needs of the Internet of Things (IoT). The goal is to make these systems more scalable and responsive. How? By enabling embedded devices to make decisions on their own, without having to rely on the cloud—whenever possible and when no additional information or involvement from another device is required.</p>
+<p>Essentially, the IoT consists of two main components: Cloud Computing and hardware devices deployed in the real world, connected to the cloud. Fog Computing focuses on processing data between the hardware and the cloud. For example, imagine a door with an electronic lock and an RFID reader that controls access to a room. With Fog Computing, the door itself could decide whether to grant access without needing to contact the cloud for credential verification—saving data, battery life, and reducing latency.</p>
+<p>Now, what would happen in a Cloud Computing setup? Would the system need to communicate with the cloud to verify access? And what if there’s no connection or the network is slow? In that case, you could end up waiting at the door for a long time or even being unable to enter, despite having the correct credentials.</p>
+<p>So, is Fog Computing the same as Cloud Computing? The answer largely depends on how we define Cloud Computing. Nobody says that cloud computing can’t involve processing some data locally—after all, that’s the whole point of making devices increasingly “smart” and capable of computing certain information before sending it to the cloud.</p>
+<p>Therefore, in conclusion—and this is just my personal opinion—Fog Computing is a very interesting concept, and it can certainly help clarify how certain devices operate. However, if we take a broad definition of Cloud Computing, Fog Computing could be considered just a subset of it.</p>
+<p>Resources:</p>
+<p><a href="http://bitelia.com/2014/04/fog-computing">http://bitelia.com/2014/04/fog-computing</a></p>
+<p><a href="http://www.cisco.com/web/about/ac50/ac207/crc_new/university/RFP/rfp13078.html">http://www.cisco.com/web/about/ac50/ac207/crc_new/university/RFP/rfp13078.html</a></p>
+]]></content:encoded>
     </item>
     <item>
       <title>Instalar Java JDK en Ubuntu 10.04 Lucyd Lynx</title>
@@ -100,6 +464,13 @@
       <pubDate>Sat, 16 Mar 2013 16:00:00 +0100</pubDate>
       <guid>https://javierbarbaran.com/en/posts/jdk-ubuntu1004/</guid>
       <description>&lt;p&gt;Hace poco que he formateado mi Ubuntu y al volver a instalar todo, no he podido encontrar fácilmente la maquina virtual de Java. Intenté instalarlo con el nombre jdk, pero me decía que el paquete hacia referencia a otro y que probablemente estaba obsoleto. ¿Que hice después, irme a la página de Oracle desde donde descargué el último JDK, pero a la hora de asociarlo con mi Ubuntu, tampoco funcionaba. Total, que después de un buen rato buscando en Internet, estoy viendo que ha cambiado de nombre y no es JDK, sino que es,  sorpresa!!, OpenJDK.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Hace poco que he formateado mi Ubuntu y al volver a instalar todo, no he podido encontrar fácilmente la maquina virtual de Java. Intenté instalarlo con el nombre jdk, pero me decía que el paquete hacia referencia a otro y que probablemente estaba obsoleto. ¿Que hice después, irme a la página de Oracle desde donde descargué el último JDK, pero a la hora de asociarlo con mi Ubuntu, tampoco funcionaba. Total, que después de un buen rato buscando en Internet, estoy viendo que ha cambiado de nombre y no es JDK, sino que es,  sorpresa!!, OpenJDK.</p>
+<p>Así que os dejo aquí los pasos que tuve que hacer para instalarlo:</p>
+<p>(Tened en cuenta que en el momento de escribir este post la versión de Java era la 6, asi que tenedlo en cuenta y poned el número de la versión que querais instalar)</p>
+<p><code>sudo apt-get install openjdk-6-jdk</code></p>
+<p><code>apt-cache search jdk</code></p>
+<p>Con estas dos sencillas opciones se instala. Espero que os sirva.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>MOOCs, ¿El futuro de la enseñanza?</title>
@@ -109,6 +480,45 @@
       <description>&lt;p&gt;I&amp;rsquo;m going to start this blog by dedicating my first post to the so-called MOOCs, or in Spanish, cursos abiertos online y masivos (massive open online courses). Many people reading this article probably already know what they are, but for those who don’t, here’s a reference to &lt;a href=&#34;https://es.wikipedia.org/wiki/Massive_Open_Online_Course&#34;&gt;wikipedia&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Why talk about MOOCs?
 Because in recent months, I’ve noticed that more and more of these platforms are emerging (I’ll list them below). So much so that just a week ago, I found and enrolled in an Android course on the MiriadaX platform, which is essentially a Spanish-language MOOC portal.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>I&rsquo;m going to start this blog by dedicating my first post to the so-called MOOCs, or in Spanish, cursos abiertos online y masivos (massive open online courses). Many people reading this article probably already know what they are, but for those who don’t, here’s a reference to <a href="https://es.wikipedia.org/wiki/Massive_Open_Online_Course">wikipedia</a>.</p>
+<p>Why talk about MOOCs?
+Because in recent months, I’ve noticed that more and more of these platforms are emerging (I’ll list them below). So much so that just a week ago, I found and enrolled in an Android course on the MiriadaX platform, which is essentially a Spanish-language MOOC portal.</p>
+<p>Pros and cons of this type of learning:</p>
+<ul>
+<li>
+<p>Pros: Almost all are free. Since they’re online, each student can manage their own schedule and access the course whenever and wherever they want (as long as they have an internet connection).</p>
+</li>
+<li>
+<p>Cons: You won’t receive an official certificate upon completion. At most, you may get a document stating that you completed the course, but its validity is questionable since it’s difficult to verify that the person taking the course is actually who they claim to be. (Perhaps the use of digital certificates would help, but even then, additional measures would be needed.)</p>
+</li>
+</ul>
+<p>Going back to the title of this article, the question is somewhat rhetorical, as it&rsquo;s impossible to predict the evolution of these tools. However, one thing is certain: universities and in-person learning centers will never become obsolete because of MOOCs. Still, MOOCs are another great option, especially in today’s world where higher education is becoming increasingly expensive and difficult to access.</p>
+<p>In fact, in the future—when MOOCs are more widespread and gain global recognition—I believe that students who follow a well-structured MOOC learning path could be just as well-prepared for the job market as those who attend in-person institutions.</p>
+<p>From a practical perspective, while most of the material covered in these courses is already available online in some form, the real appeal of MOOCs is that they curate and present information in a structured, didactic way. This allows anyone, for free, at any time, from anywhere, to simply start learning.</p>
+<p>In short, MOOCs open doors for people who want to learn and expand their knowledge but cannot attend in-person courses for various reasons—whether it&rsquo;s scheduling conflicts, limited class availability, or financial constraints. Ultimately, the only limit to how much you can learn is the one you set for yourself.</p>
+<p>Another major advantage is that, given Spain’s current economic situation and high unemployment rates, MOOCs are a great option for those who have lost their jobs. They provide an opportunity to gain new skills and retrain—requiring only a computer and an internet connection—while maintaining flexibility for job hunting or other commitments.</p>
+<p>I’m writing this article in hopes that it helps anyone eager to learn. To make it more useful, here’s a list of all the MOOC platforms I know of so far:</p>
+<p><strong>In Spanish:</strong></p>
+<ul>
+<li><strong>MiriadaX:</strong>  So far, this is the only Spanish-language MOOC platform I know of. It’s relatively new, having launched on February 1st. As I mentioned, I’ve enrolled in an Android course here. What makes this platform unique is that it’s backed by a network of Spanish and Latin American universities (Universia), which ensures a certain level of quality in the course content.</li>
+</ul>
+<p>Overall, it’s a solid platform. The only thing I miss is the ability to create structured learning paths that could lead to a master&rsquo;s degree or even—why not?—a full university degree. But I imagine that’s something they may introduce over time.</p>
+<p>My personal experience has been positive so far. Considering it’s a newly launched platform with 50,000 students enrolled, I haven’t encountered any major issues. Registration is simple, and enrolling in a course is even easier.</p>
+<p>Each course module is designed to be completed in three weeks. Right now, courses have fixed start and end dates. However, I believe that, since this is an online platform, it would make more sense to allow students to enroll whenever they want and have their enrollment date determine the start of the course. Otherwise, if someone discovers an Android course a month after enrollment closes, they’ll have to wait for the next session.</p>
+<p>As for certification, it’s still unclear whether they’ll offer any official recognition. But let’s be honest—most people take these courses not to add them to their résumés, but simply to learn. (Though if they did provide a certificate, that would be a great bonus!)</p>
+<p><strong>En inglés:</strong></p>
+<ul>
+<li><strong>theWEU</strong></li>
+</ul>
+<p><a href="https://www.theweu.com/">The World Education University</a>:  is a MOOC platform created in the United States that hasn’t launched yet, but it looks very promising. They already have a catalog of upcoming courses, master’s programs, and even full university degrees. (Yes, you read that right—university degrees!). The range of courses is impressive, and if it delivers on its promises, it could be a fantastic option for anyone in the world with internet access. It’s expected to launch in early February, so we’ll have to see how it performs.</p>
+<p><strong>Coursera</strong></p>
+<p>Coursera is essentially the English-language equivalent of MiriadaX. It consists of 33 universities (mostly English-speaking, with a few French institutions as well).</p>
+<p>I haven’t personally used this platform yet, but it’s the oldest of the three listed here, and consequently, it has the largest student base—around 2.5 million, according to their website.</p>
+<p>Coursera offers a wide range of courses across multiple disciplines. They do provide a certificate upon course completion, though I’m not sure how widely recognized it is.</p>
+<p><strong>Conclusion</strong>
+As you can see, MOOCs are growing rapidly, offering valuable knowledge at the best price—free! And with the most flexible schedule—whatever works best for you.</p>
+<p>I’m sure there are other MOOC platforms I haven’t mentioned, but I believe the ones listed here are the most well-known.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Brussels</title>
@@ -119,6 +529,30 @@ Because in recent months, I’ve noticed that more and more of these platforms a
 &lt;p&gt;I stayed at a hotel in Brussels&amp;rsquo; financial district. Its location was quite convenient, being close to &lt;em&gt;Gare du Nord&lt;/em&gt; station and within a pleasant walking distance of the historic city center and the &lt;em&gt;Grand Place&lt;/em&gt;.&lt;/p&gt;
 &lt;h3 id=&#34;a-glimpse-of-life-in-brussels&#34;&gt;A Glimpse of Life in Brussels&lt;/h3&gt;
 &lt;p&gt;During this visit and the meeting, which was held at the European Commission offices, I got a taste of life in Brussels. Just like in most of Central Europe, lunch takes place at noon, and it’s very common for people to have a sandwich with salad or soup—often eaten in the nearest park if the sun is out.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Due to a meeting at the European Commission for the review of a European research project I worked on (<em>SMEPP</em>), I had the opportunity to briefly visit Brussels, Belgium.</p>
+<p>I stayed at a hotel in Brussels&rsquo; financial district. Its location was quite convenient, being close to <em>Gare du Nord</em> station and within a pleasant walking distance of the historic city center and the <em>Grand Place</em>.</p>
+<h3 id="a-glimpse-of-life-in-brussels">A Glimpse of Life in Brussels</h3>
+<p>During this visit and the meeting, which was held at the European Commission offices, I got a taste of life in Brussels. Just like in most of Central Europe, lunch takes place at noon, and it’s very common for people to have a sandwich with salad or soup—often eaten in the nearest park if the sun is out.</p>
+<h3 id="a-professionally-enriching-experience">A Professionally Enriching Experience</h3>
+<p>From a professional standpoint, attending one of the project review sessions at the European Commission offices was a remarkable experience. It gave me a sense of working on something significant at a European level. For me, even something as simple as having a temporary accreditation to access the premises was exciting in itself.</p>
+<p>Throughout the project, I became familiar with the entire development process, along with the periodic evaluations by the Commission, which helped me grow as an engineer.</p>
+<h3 id="exploring-the-european-capital">Exploring the European Capital</h3>
+<p>On a personal level, this trip allowed me to visit the European capital. Although the visit was brief, I still managed to see some of the must-visit landmarks, even within such a short timeframe.</p>
+<p>The <em>Grand Place</em> was, of course, a must-see. This iconic location hardly needs an introduction. No matter where you look within the square, you’ll find impressive historic monuments. As expected, during my visit, the square was bustling with people—locals commuting to and from work, tourists (like myself) wandering around, and of course, cameras in hand capturing every moment.</p>
+<h3 id="a-walk-through-the-heart-of-brussels">A Walk Through the Heart of Brussels</h3>
+<p>Once in the city center, it’s easy to get lost in the streets around the <em>Grand Place</em> while searching for the famous <em>Manneken Pis</em>. Luckily, there are signs in the surrounding streets that make it easier to find.</p>
+<p>On my way, I came across numerous shops selling typical Belgian delicacies—waffles and the world-renowned Belgian chocolate. From luxury brands like <em>Godiva</em> to smaller neighborhood stores offering samples of their delicious chocolate fountains, there was no shortage of tempting options.</p>
+<p>After a pleasant walk through the city center, tasting a few exquisite Belgian chocolates and doing some shopping, I finally found the <em>Manneken Pis</em>.</p>
+<p>This time, the little statue was in its natural state, without any costumes. Apparently, it’s a common tradition to dress it up in various outfits for local celebrations and special events. It took me a while, but I finally managed to snap a picture without any tourists&rsquo; heads in the frame!</p>
+<h3 id="hidden-gems-and-unexpected-discoveries">Hidden Gems and Unexpected Discoveries</h3>
+<p>During my stroll, I came across a bronze statue of Christ. At the time, I had no idea what it was, but after looking it up later, I found out it was the <em>Everard Serclaes</em> monument. There was a steady stream of tourists taking photos and rubbing the statue’s arm—apparently, it brings good luck.</p>
+<p>I continued walking until I reached some gardens, whose name I didn&rsquo;t know at the time (one of the downsides of not having a travel guide). Later, I discovered that they were the <em>Mont des Arts</em> gardens. This spot is highly recommended—not just for its greenery but also for the breathtaking panoramic views of the city.</p>
+<h3 id="ending-the-visit-with-a-belgian-tradition">Ending the Visit with a Belgian Tradition</h3>
+<p>I couldn’t leave Brussels without trying a local beer, so on my way back to the hotel, I stopped at a terrace and enjoyed a <em>Duvel</em> beer while watching the last rays of sunlight fade away.</p>
+<h3 id="a-reason-to-return">A Reason to Return</h3>
+<p>As you can tell, I missed out on visiting many of Brussels’ attractions. But given the limited time I had before my return, I managed to see quite a bit. That being said, it&rsquo;s a perfect excuse to come back one day—to visit the <em>Atomium</em> and many other places I couldn’t see this time around.</p>
+<p>I highly recommend visiting Brussels! The city is spectacular, and its excellent location makes it an ideal base for visiting other famous European cities like <em>Bruges, Ghent, Antwerp,</em> and <em>Liège</em>—all just a short trip away.</p>
+]]></content:encoded>
     </item>
   </channel>
 </rss>

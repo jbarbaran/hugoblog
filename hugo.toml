@@ -96,6 +96,7 @@ Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos 
   ShowReadingTime = true
   ShowToc = true
   TocOpen = true
+  ShowFullTextinRSS = true
 
   [[params.socialIcons]]
     name = "GitHub"
@@ -116,6 +117,10 @@ Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos 
   [[params.socialIcons]]
     name = "goodreads"
     url = "https://www.goodreads.com/user/show/110068486-javier-barbaran"
+
+  [[params.socialIcons]]
+    name = "rss"
+    url = "/es/index.xml"
 
 [params.fuseOpts]
   isCaseSensitive = false

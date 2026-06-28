@@ -14,6 +14,50 @@
       <pubDate>Sat, 16 May 2026 00:00:00 +0000</pubDate>
       <guid>https://javierbarbaran.com/es/posts/self-hosted-ai-trainer/</guid>
       <description>Cómo monté un asistente de fitness privado con Ollama, n8n y Telegram, corriendo en mi propio servidor en casa, sin pagar suscripciones ni compartir mis datos con nadie.</description>
+      <content:encoded><![CDATA[<p>Cuando te apuntas al gym te dan una rutina genérica, que va en una aplicación de móvil, y no tiene en cuenta tu progreso, lesiones, tu estado ese día, y además esta información no se tiene en cuenta para planear el siguiente día. ¿Y si un día no te apetece ir? Para evitarlo lo ideal es tener un agente de IA que tenga en cuenta toda esa información para planificar tu siguiente rutina y que te empuje y te anime a entrenar esos días que no te apetece. Todo esto, que sea gratuito y, por supuesto, privado.</p>
+<p>La respuesta para mí fue que por supuesto. Así que decidí construirme el mío propio, ¡y aprender por el camino!</p>
+<h2 id="la-idea">La idea</h2>
+<p>Quería un asistente de entrenamiento que me conociera: mis objetivos, mi historial, lo que había hecho la semana anterior, si había dormido mal, si estaba en fase de volumen o de definición. Y que, en función de todo eso, me propusiera un plan para el día. Además que sea capaz de enviarme mensajes de Telegram motivadores recordándome que es hora de entrenar, y pidiéndome que le responda.</p>
+<p>Nada que no pueda hacer un entrenador humano. Pero quería que lo hiciera un agente de IA que yo controlara completamente, sin enviar mis datos personales a ningún servidor externo, y sin pagar una suscripción mensual más.</p>
+<p>Al agente resultante lo llamé <strong>Carson</strong> (sí, como el sirviente de Downton Abbey) — mi entrenador personal de IA local.</p>
+<h2 id="los-ingredientes">Los ingredientes</h2>
+<p>Aquí pongo una lista lo más sencillo posible:</p>
+<p><strong>Ollama</strong> es una herramienta que permite ejecutar modelos de inteligencia artificial directamente en tu propio ordenador o servidor, sin conexión a internet. Funciona como el motor de la IA — el cerebro de Carson. Usé el modelo <code>llama3.2:3b</code>, una versión compacta que puede correr en hardware modesto.</p>
+<p><strong>n8n</strong> es una plataforma de automatización visual, parecida a Zapier o Make, pero que puedes instalar en tu propio servidor. Con ella diseñé todos los flujos de trabajo: cuándo se ejecuta el bot, qué información recoge, cómo se lo pasa a la IA, y qué devuelve al usuario.</p>
+<p><strong>PostgreSQL</strong> es una base de datos donde se guarda todo: el perfil del usuario, las sesiones de entrenamiento registradas, el historial de planes generados.</p>
+<p><strong>Telegram</strong> es la interfaz. No hice ninguna app — simplemente creé un bot de Telegram con el que hablo para registrar entrenamientos, pedir mi plan del día o recibir recordatorios.</p>
+<p><strong>Proxmox</strong> es el sistema que tengo en casa para virtualizar servidores. Todo esto corre en contenedores ligeros dentro de mi propio servidor doméstico, sin depender de ningún proveedor en la nube.</p>
+<p><strong>Cloudflare Tunnel</strong> — y aquí viene el detalle que nadie te cuenta.</p>
+<p>Cuando instalas n8n en tu propio servidor, está completamente aislado del exterior. No tiene ninguna URL pública. Tu router no sabe que existe, tu IP de casa cambia cada cierto tiempo, y aunque quisieras abrir un puerto en el router para que Telegram llegara hasta él, estarías exponiendo tu red doméstica directamente a internet.</p>
+<p>El problema es que Telegram funciona con webhooks: cuando alguien le escribe al bot, Telegram necesita llamar a una URL tuya para entregarle el mensaje. Si n8n no tiene URL pública, el bot no recibe nada.</p>
+<p>Cloudflare Tunnel resuelve esto de forma elegante. En lugar de que el exterior entre a tu servidor, es tu servidor el que abre una conexión saliente hacia Cloudflare, que actúa como intermediario. El resultado es una URL pública estable con HTTPS incluido, sin abrir puertos, sin exponer tu IP, y de forma completamente gratuita para este caso de uso.</p>
+<p>Es un paso que no aparece en la mayoría de tutoriales de n8n con Telegram, y que hace que mucha gente se atasque sin saber por qué su bot no responde.</p>
+<h2 id="cómo-funciona-en-la-práctica">Cómo funciona en la práctica</h2>
+<p>Cuando me levanto por la mañana, Carson ya sabe lo que hice ayer. Si anoté algún deporte en Strava (correr, bici, tenis&hellip;), lo tiene en cuenta. Y además tiene en cuenta cuál fue el último entrenamiento y la progresión.</p>
+<p>El flujo básico es este:</p>
+<pre tabindex="0"><code>1. Recuperar perfil y objetivos actuales desde PostgreSQL
+2. Consultar historial reciente de entrenamientos (últimos 7 días)
+3. Obtener la última actividad de Strava (distancia, esfuerzo, tipo)
+4. Construir un prompt con todo ese contexto
+5. Enviarlo a Ollama → obtener el plan de entrenamiento
+6. Entregar el plan al usuario por Telegram
+</code></pre><p><img alt="Imagen Workflow n8n" loading="lazy" src="/images/n8nworkflow.webp"></p>
+<p>También tiene un flujo de onboarding cuando alguien nuevo empieza a usarlo: le hace una serie de preguntas para entender sus objetivos, nivel, equipamiento disponible y preferencias. Todo eso queda guardado y la IA lo usa en cada interacción posterior.</p>
+<p>Cuando llega la hora de entrenar me llegan una serie de mensajes motivadores desde el agente de IA para animarme a entrenar ese día.</p>
+<h2 id="lo-que-aprendí">Lo que aprendí</h2>
+<p><strong>Automatizar flujos complejos es más accesible de lo que parece.</strong> n8n tiene una curva de aprendizaje razonable y permite conectar piezas muy distintas sin escribir apenas código. La parte más interesante fue diseñar bien el contexto que se le pasa a la IA — si el prompt es vago, la respuesta también lo es.</p>
+<p><strong>Los modelos pequeños tienen límites claros.</strong> <code>llama3.2:3b</code> es impresionante para el hardware que consume, pero la verdad es que sus respuestas son genéricas y por regla general no respeta del todo el formato que le pides. Si quieres más calidad, necesitas un modelo mayor, y eso requiere más potencia de hardware.</p>
+<p><strong>n8n es más potente de lo que parece a primera vista.</strong> El editor visual de flujos permite iterar muy rápido. Lo difícil no fue montar la automatización — fue diseñar bien el modelo de datos y el flujo de conversación para que el contexto se acumulara correctamente con el tiempo.</p>
+<p><strong>El coste de tener privacidad.</strong> Controlar todo en local significa que tú eres el administrador del sistema. Si algo falla, lo tienes que arreglar tú. Es el precio de la soberanía sobre tus datos.</p>
+<h2 id="merece-la-pena-montarlo">¿Merece la pena montarlo?</h2>
+<p>Si eres una persona técnica con curiosidad por la IA y el autoalojamiento, absolutamente sí. No solo por el resultado final, sino por todo lo que aprendes en el proceso: automatización, modelos de lenguaje, diseño de prompts, integración de APIs.</p>
+<p>Si buscas un entrenador de IA sin complicaciones técnicas, probablemente una herramienta como ChatGPT con un buen prompt te dé resultados comparables con mucho menos esfuerzo.</p>
+<p>Pero donde Carson no tiene rival es en privacidad y coste a largo plazo. Mis datos de entrenamiento no salen de casa. No hay suscripción que cancelar, no hay costes de API, y no hay unas condiciones de servicio que cambien de la noche a la mañana.</p>
+<h2 id="el-workflow-completo">El workflow completo</h2>
+<p>Si quieres montarlo tú mismo, aquí tienes el workflow listo para importar en n8n:</p>
+<p>📥 <a href="/files/AI_personal_trainer_public.json">Descarga el workflow (JSON)</a></p>
+<p>Una vez que lo hayas importado tendrás que reconectar tu Telegram, Ollama, PostgreSQL, y tus credenciales de Strava. El nodo <strong>Onboarding</strong> apunta al workflow de Onboarding que lo dejo sin subir para que puedas practicar.</p>
+]]></content:encoded>
     </item>
     <item>
       <title>Home server: Un mini PC, Proxmox y demasiadas ganas de cacharrear</title>
@@ -21,6 +65,103 @@
       <pubDate>Mon, 15 Sep 2025 00:00:00 +0000</pubDate>
       <guid>https://javierbarbaran.com/es/posts/homeserver/</guid>
       <description>Cómo monté mi home server con un Beelink S12 Pro, por qué elegí Proxmox VE y qué servicios estoy ejecutando.</description>
+      <content:encoded><![CDATA[<h1 id="montando-un-home-server-con-un-mini-pc">Montando un home server con un mini PC</h1>
+<p>Tener un servidor en casa abre un montón de posibilidades. Llevo tiempo dándole vueltas a montar uno, y cuando finalmente me puse, me di cuenta de que la mitad del proceso era precisamente decidir qué comprar y qué instalar. ¿Y para qué sirve un home server? Hay ventajas evidentes como abaratar costes de SaaS o ganar en privacidad, pero hay una que me parece más importante que todas: <em>aprender</em>.</p>
+<p>En este post cuento cómo fue el proceso, qué opciones valoré y por qué terminé montando mi servidor sobre un <strong>Beelink S12 Pro</strong> con <strong>Proxmox VE</strong>.</p>
+<h2 id="por-qué-un-mini-pc">¿Por qué un mini PC?</h2>
+<p>Lo primero es decidir el formato. Las opciones más habituales son:</p>
+<ul>
+<li><strong>Un PC o portátil viejo del trastero.</strong> Funciona, pero suele ser ruidoso, consume bastante energía y ocupa mucho espacio.</li>
+<li><strong>Una Raspberry Pi.</strong> Pequeña y de consumo ridículo, pero limitada en RAM y potencia para correr varios servicios a la vez.</li>
+<li><strong>Un NAS.</strong> Buena opción si el almacenamiento es el protagonista, pero el precio se dispara enseguida.</li>
+<li><strong>Un mini PC.</strong> Pequeño, silencioso, bajo consumo, precio razonable. Ganador claro.</li>
+</ul>
+<h2 id="los-mini-pcs-que-valoré">Los mini PCs que valoré</h2>
+<p>En 2025 hay tres familias que tienen sentido para un homelab doméstico:</p>
+<p><strong>Intel N95 / N100</strong> es probablemente la opción más popular del momento para este tipo de uso. Eficiencia energética muy buena, soporte completo para virtualización y precios muy competitivos. El N100 tiene mejor eficiencia que el N95; el N95 gana algo en rendimiento bruto pero a costa de consumir un poco más. Hay multitud de fabricantes con modelos basados en estos chips, y la diferencia entre ellos suele ser mínima: lo que cambia es la conectividad, la RAM de serie y el soporte postventa.</p>
+<p><strong>Mac Mini</strong> merece una mención porque es de lo más conocido del mercado. Tienen un rendimiento muy bueno y un consumo sorprendentemente bajo pero para mi, el problema es el precio, aunque es claramente superior a un mini PC chino, no necesito algo así para empezar.</p>
+<p><strong>Mini PCs fanless</strong> (sin ventilador). Existen modelos completamente pasivos, y por tanto muy silenciosos. El inconveniente es que la refrigeración pasiva hace que el rendimiento no sea tan alto y además encarece bastante el precio.</p>
+<h2 id="la-decisión-final-beelink-s12-pro">La decisión final: Beelink S12 Pro</h2>
+<p>Me decanté por el <strong>Beelink S12 Pro</strong> con un <strong>Intel N100</strong>. Las razones fueron bastante simples:</p>
+<ul>
+<li>Buena relación calidad-precio</li>
+<li>Consumo energético muy reducido</li>
+<li>16 GB de RAM</li>
+<li>SSD NVMe incluido</li>
+<li>Tamaño compacto</li>
+</ul>
+<p><img alt="Imagen Beelink S12 Pro" loading="lazy" src="/images/beelink.webp"></p>
+<p>El lado malo es que no tiene GPU dedicada, así que el uso de modelos de IA está limitado a modelos pequeños que funcionan razonablemente con CPU. No es el mini PC más potente del mercado, pero sí uno de los más equilibrados para un homelab doméstico. Mi objetivo no es montar una infraestructura empresarial, sino ejecutar varios servicios de forma estable y eficiente.</p>
+<h2 id="el-sistema-operativo">El sistema operativo</h2>
+<p>Con el hardware decidido, el siguiente dilema era qué sistema operativo instalar. Básicamente hay tres caminos:</p>
+<p><strong>Linux + Docker directamente</strong> es la opción más popular y la más sencilla de entender. Instalas Debian o Ubuntu Server, levantas los servicios con Docker Compose y listo. Debe funcionar muy bien, pero todo convive en el mismo host: si algo se tuerce a nivel de sistema operativo, todo cae junto.</p>
+<p><strong>TrueNAS o Unraid</strong> son interesantes cuando vas a usar NAS casero y lo que priorizas es tu nube personal de datos. No es mi caso.</p>
+<p><strong>Proxmox VE</strong> no lo conocía para nada, y sin embargo es lo que elegí. Es una plataforma de virtualización basada en Debian que permite gestionar máquinas virtuales y contenedores LXC (<a href="https://en.wikipedia.org/wiki/LXC">LinuX Containers</a>) desde una interfaz web bastante cómoda. La principal ventaja es el aislamiento: cada servicio vive en su propio entorno. Si rompo un contenedor, el resto sigue funcionando. Si quiero experimentar con algo raro, lo hago en una VM desechable y la elimino sin rastro.</p>
+<p>No es la opción más sencilla de primeras, pero la curva de aprendizaje se paga sola.</p>
+<h2 id="instalando-proxmox-ve">Instalando Proxmox VE</h2>
+<p>El proceso de instalación es más sencillo de lo que parece. Proxmox distribuye su sistema como una imagen ISO, así que el primer paso es grabarlo en un pendrive.</p>
+<p>Desde Windows, la herramienta más cómoda para esto es <strong>Balena Etcher</strong>: descargas la ISO desde la web oficial de Proxmox, abres Etcher, seleccionas la imagen y el pendrive, y en pocos minutos tienes el instalador listo. Sin complicaciones.</p>
+<p>Con el pendrive preparado, toca arrancar el Beelink desde él. Para eso hay que acceder al menú de arranque del sistema: en el caso del S12 Pro se hace pulsando la tecla correcta justo al encender el equipo (en mi caso <strong>F7</strong>, aunque puede variar según el modelo). Desde ahí seleccionas el pendrive como dispositivo de arranque y el instalador de Proxmox arranca solo.</p>
+<p>El instalador en sí es un asistente gráfico bastante guiado. Básicamente te pide:</p>
+<ul>
+<li>El disco donde instalar el sistema</li>
+<li>La configuración de red (IP, puerta de enlace, DNS)</li>
+<li>El nombre del nodo</li>
+<li>Una contraseña para el usuario root</li>
+</ul>
+<p>En diez minutos el sistema está instalado. Retiras el pendrive, el equipo reinicia y ya puedes acceder a la interfaz web de Proxmox desde cualquier navegador en tu red local, en la dirección <code>https://IP-del-servidor:8006</code>.</p>
+<p><img alt="Fin de la instalacion de Proxmox VE" loading="lazy" src="/images/proxmox-finished.webp"></p>
+<p>A partir de ahí, todo se gestiona desde el navegador.</p>
+<h2 id="conceptos-clave-de-proxmox-ve">Conceptos clave de Proxmox VE</h2>
+<p>Antes de empezar a desplegar servicios, hay dos conceptos que merece la pena entender bien.</p>
+<h3 id="lxc-contenedores-ligeros">LXC: contenedores ligeros</h3>
+<p>Los contenedores LXC comparten el kernel del sistema anfitrión. Esto implica menor consumo de memoria, menor uso de CPU y arranque prácticamente instantáneo. Son ideales para servicios ligeros como servidores DNS, proxies o cualquier aplicación que no requiera un entorno muy específico.</p>
+<h3 id="vm-máquinas-virtuales-completas">VM: máquinas virtuales completas</h3>
+<p>Las máquinas virtuales funcionan de forma completamente independiente, con su propio kernel y sistema operativo. A cambio, consumen más recursos y tardan más en arrancar. Son la opción cuando necesitas máxima compatibilidad o aislamiento, o cuando la propia aplicación lo recomienda.</p>
+<h3 id="qué-uso-yo">¿Qué uso yo?</h3>
+<p>Mi enfoque es sencillo:</p>
+<blockquote>
+<p>Si algo puede ejecutarse cómodamente en un LXC, lo ejecuto en un LXC.</p></blockquote>
+<p>Solo utilizo máquinas virtuales cuando realmente aportan alguna ventaja clara.</p>
+<h2 id="cómo-tengo-organizado-el-servidor">Cómo tengo organizado el servidor</h2>
+<p>Mi estructura actual es bastante sencilla:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>proxmox-node
+</span></span><span style="display:flex;"><span>│
+</span></span><span style="display:flex;"><span>├── CT 100 - alpine-adguard
+</span></span><span style="display:flex;"><span>├── CT 101 - tailscale
+</span></span><span style="display:flex;"><span>├── CT 102 - n8n
+</span></span><span style="display:flex;"><span>├── CT 103 - ollama
+</span></span><span style="display:flex;"><span>├── CT 104 - postgresql
+</span></span><span style="display:flex;"><span>│
+</span></span><span style="display:flex;"><span>└── VM 200 - home-assistant
+</span></span></code></pre></div><p>Servicios ligeros en LXC, servicios más complejos en VM. Esto mantiene el consumo de recursos bajo control y simplifica la administración.</p>
+<h2 id="servicios-que-estoy-ejecutando">Servicios que estoy ejecutando</h2>
+<h3 id="adguard-home">AdGuard Home</h3>
+<p>Actúa como servidor DNS para toda mi red doméstica. Bloquea publicidad a nivel de red, filtra dominios y da visibilidad sobre el tráfico DNS de todos los dispositivos conectados. Desplegado en un contenedor LXC, apenas consume recursos.</p>
+<h3 id="home-assistant">Home Assistant</h3>
+<p>Siempre me ha llamado la atención, es un sistema de gestión de domótica. Este software donde brilla es con las automatizaciones, y también recoge datos de sensores y se integra prácticamente con cualquier dispositivo que tengas en casa. En este caso he usado una máquina virtual porque es lo recomendado por Home Assistant.</p>
+<h3 id="tailscale">Tailscale</h3>
+<p>Se trata de una VPN que me permite acceder a mi red doméstica desde cualquier lugar sin abrir puertos. La configuración es muy sencilla y las conexiones son seguras.</p>
+<h3 id="n8n">n8n</h3>
+<p><a href="https://n8n.io">n8n</a> es una herramienta de automatización de flujos de trabajo, similar en concepto a Zapier o Make, pero que puedes alojar tú mismo. Permite conectar aplicaciones y servicios entre sí mediante una interfaz visual de nodos, y construir automatizaciones bastante complejas sin necesidad de escribir código. Es uno de los servicios que más me está dando juego últimamente.</p>
+<h3 id="postgresql">PostgreSQL</h3>
+<p>La mayoría de los servicios que monto acaban necesitando algún tipo de base de datos, y prefiero tener una instancia centralizada de PostgreSQL en lugar de levantar una base de datos por contenedor. Es más limpio, más fácil de mantener y los backups se simplifican bastante.</p>
+<h3 id="ollama">Ollama</h3>
+<p>Con todo el hype que hay ahora con la IA, quiero experimentar con IA en local. He instalado Ollama con algunos modelos pequeños para hacer pruebas. Una cosa importante: un Intel N100 no está pensado para este uso. Sin embargo, es perfectamente válido para aprender, hacer pruebas y ejecutar modelos ligeros, todo ello sin depender de servicios externos.</p>
+<h2 id="lo-que-podría-añadir-más-adelante">Lo que podría añadir más adelante</h2>
+<p>Como ocurre con cualquier homelab, la lista de ideas nunca termina. Algunas posibilidades que tengo en el radar:</p>
+<ul>
+<li>Jellyfin</li>
+<li>Nextcloud</li>
+<li>Grafana + Prometheus</li>
+<li>Immich</li>
+<li>Nginx Proxy Manager</li>
+</ul>
+<p>De momento intento mantener las cosas simples y añadir nuevos servicios únicamente cuando realmente los necesito. Y siendo realistas mi Beelink no puede con más, pero quizás a futuro dé el salto a un dispositivo más potente o directamente a un NAS&hellip; ¡quien sabe!</p>
+<h2 id="conclusión">Conclusión</h2>
+<p>Montar un home server con un mini PC ha resultado ser mucho más sencillo de lo que esperaba. El Beelink S12 Pro ofrece potencia suficiente para una gran cantidad de servicios domésticos, y Proxmox VE aporta la flexibilidad necesaria para experimentar sin miedo a romper nada.</p>
+<p>La combinación de ambos me ha permitido construir una plataforma estable, eficiente y, sobre todo, divertida de mantener. Y como suele ocurrir en el mundo del self-hosting, una vez empiezas siempre aparece un nuevo servicio que probar.</p>
+]]></content:encoded>
     </item>
   </channel>
 </rss>

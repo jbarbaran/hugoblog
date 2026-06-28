@@ -14,6 +14,103 @@
       <pubDate>Mon, 15 Sep 2025 00:00:00 +0000</pubDate>
       <guid>https://javierbarbaran.com/es/posts/homeserver/</guid>
       <description>Cómo monté mi home server con un Beelink S12 Pro, por qué elegí Proxmox VE y qué servicios estoy ejecutando.</description>
+      <content:encoded><![CDATA[<h1 id="montando-un-home-server-con-un-mini-pc">Montando un home server con un mini PC</h1>
+<p>Tener un servidor en casa abre un montón de posibilidades. Llevo tiempo dándole vueltas a montar uno, y cuando finalmente me puse, me di cuenta de que la mitad del proceso era precisamente decidir qué comprar y qué instalar. ¿Y para qué sirve un home server? Hay ventajas evidentes como abaratar costes de SaaS o ganar en privacidad, pero hay una que me parece más importante que todas: <em>aprender</em>.</p>
+<p>En este post cuento cómo fue el proceso, qué opciones valoré y por qué terminé montando mi servidor sobre un <strong>Beelink S12 Pro</strong> con <strong>Proxmox VE</strong>.</p>
+<h2 id="por-qué-un-mini-pc">¿Por qué un mini PC?</h2>
+<p>Lo primero es decidir el formato. Las opciones más habituales son:</p>
+<ul>
+<li><strong>Un PC o portátil viejo del trastero.</strong> Funciona, pero suele ser ruidoso, consume bastante energía y ocupa mucho espacio.</li>
+<li><strong>Una Raspberry Pi.</strong> Pequeña y de consumo ridículo, pero limitada en RAM y potencia para correr varios servicios a la vez.</li>
+<li><strong>Un NAS.</strong> Buena opción si el almacenamiento es el protagonista, pero el precio se dispara enseguida.</li>
+<li><strong>Un mini PC.</strong> Pequeño, silencioso, bajo consumo, precio razonable. Ganador claro.</li>
+</ul>
+<h2 id="los-mini-pcs-que-valoré">Los mini PCs que valoré</h2>
+<p>En 2025 hay tres familias que tienen sentido para un homelab doméstico:</p>
+<p><strong>Intel N95 / N100</strong> es probablemente la opción más popular del momento para este tipo de uso. Eficiencia energética muy buena, soporte completo para virtualización y precios muy competitivos. El N100 tiene mejor eficiencia que el N95; el N95 gana algo en rendimiento bruto pero a costa de consumir un poco más. Hay multitud de fabricantes con modelos basados en estos chips, y la diferencia entre ellos suele ser mínima: lo que cambia es la conectividad, la RAM de serie y el soporte postventa.</p>
+<p><strong>Mac Mini</strong> merece una mención porque es de lo más conocido del mercado. Tienen un rendimiento muy bueno y un consumo sorprendentemente bajo pero para mi, el problema es el precio, aunque es claramente superior a un mini PC chino, no necesito algo así para empezar.</p>
+<p><strong>Mini PCs fanless</strong> (sin ventilador). Existen modelos completamente pasivos, y por tanto muy silenciosos. El inconveniente es que la refrigeración pasiva hace que el rendimiento no sea tan alto y además encarece bastante el precio.</p>
+<h2 id="la-decisión-final-beelink-s12-pro">La decisión final: Beelink S12 Pro</h2>
+<p>Me decanté por el <strong>Beelink S12 Pro</strong> con un <strong>Intel N100</strong>. Las razones fueron bastante simples:</p>
+<ul>
+<li>Buena relación calidad-precio</li>
+<li>Consumo energético muy reducido</li>
+<li>16 GB de RAM</li>
+<li>SSD NVMe incluido</li>
+<li>Tamaño compacto</li>
+</ul>
+<p><img alt="Imagen Beelink S12 Pro" loading="lazy" src="/images/beelink.webp"></p>
+<p>El lado malo es que no tiene GPU dedicada, así que el uso de modelos de IA está limitado a modelos pequeños que funcionan razonablemente con CPU. No es el mini PC más potente del mercado, pero sí uno de los más equilibrados para un homelab doméstico. Mi objetivo no es montar una infraestructura empresarial, sino ejecutar varios servicios de forma estable y eficiente.</p>
+<h2 id="el-sistema-operativo">El sistema operativo</h2>
+<p>Con el hardware decidido, el siguiente dilema era qué sistema operativo instalar. Básicamente hay tres caminos:</p>
+<p><strong>Linux + Docker directamente</strong> es la opción más popular y la más sencilla de entender. Instalas Debian o Ubuntu Server, levantas los servicios con Docker Compose y listo. Debe funcionar muy bien, pero todo convive en el mismo host: si algo se tuerce a nivel de sistema operativo, todo cae junto.</p>
+<p><strong>TrueNAS o Unraid</strong> son interesantes cuando vas a usar NAS casero y lo que priorizas es tu nube personal de datos. No es mi caso.</p>
+<p><strong>Proxmox VE</strong> no lo conocía para nada, y sin embargo es lo que elegí. Es una plataforma de virtualización basada en Debian que permite gestionar máquinas virtuales y contenedores LXC (<a href="https://en.wikipedia.org/wiki/LXC">LinuX Containers</a>) desde una interfaz web bastante cómoda. La principal ventaja es el aislamiento: cada servicio vive en su propio entorno. Si rompo un contenedor, el resto sigue funcionando. Si quiero experimentar con algo raro, lo hago en una VM desechable y la elimino sin rastro.</p>
+<p>No es la opción más sencilla de primeras, pero la curva de aprendizaje se paga sola.</p>
+<h2 id="instalando-proxmox-ve">Instalando Proxmox VE</h2>
+<p>El proceso de instalación es más sencillo de lo que parece. Proxmox distribuye su sistema como una imagen ISO, así que el primer paso es grabarlo en un pendrive.</p>
+<p>Desde Windows, la herramienta más cómoda para esto es <strong>Balena Etcher</strong>: descargas la ISO desde la web oficial de Proxmox, abres Etcher, seleccionas la imagen y el pendrive, y en pocos minutos tienes el instalador listo. Sin complicaciones.</p>
+<p>Con el pendrive preparado, toca arrancar el Beelink desde él. Para eso hay que acceder al menú de arranque del sistema: en el caso del S12 Pro se hace pulsando la tecla correcta justo al encender el equipo (en mi caso <strong>F7</strong>, aunque puede variar según el modelo). Desde ahí seleccionas el pendrive como dispositivo de arranque y el instalador de Proxmox arranca solo.</p>
+<p>El instalador en sí es un asistente gráfico bastante guiado. Básicamente te pide:</p>
+<ul>
+<li>El disco donde instalar el sistema</li>
+<li>La configuración de red (IP, puerta de enlace, DNS)</li>
+<li>El nombre del nodo</li>
+<li>Una contraseña para el usuario root</li>
+</ul>
+<p>En diez minutos el sistema está instalado. Retiras el pendrive, el equipo reinicia y ya puedes acceder a la interfaz web de Proxmox desde cualquier navegador en tu red local, en la dirección <code>https://IP-del-servidor:8006</code>.</p>
+<p><img alt="Fin de la instalacion de Proxmox VE" loading="lazy" src="/images/proxmox-finished.webp"></p>
+<p>A partir de ahí, todo se gestiona desde el navegador.</p>
+<h2 id="conceptos-clave-de-proxmox-ve">Conceptos clave de Proxmox VE</h2>
+<p>Antes de empezar a desplegar servicios, hay dos conceptos que merece la pena entender bien.</p>
+<h3 id="lxc-contenedores-ligeros">LXC: contenedores ligeros</h3>
+<p>Los contenedores LXC comparten el kernel del sistema anfitrión. Esto implica menor consumo de memoria, menor uso de CPU y arranque prácticamente instantáneo. Son ideales para servicios ligeros como servidores DNS, proxies o cualquier aplicación que no requiera un entorno muy específico.</p>
+<h3 id="vm-máquinas-virtuales-completas">VM: máquinas virtuales completas</h3>
+<p>Las máquinas virtuales funcionan de forma completamente independiente, con su propio kernel y sistema operativo. A cambio, consumen más recursos y tardan más en arrancar. Son la opción cuando necesitas máxima compatibilidad o aislamiento, o cuando la propia aplicación lo recomienda.</p>
+<h3 id="qué-uso-yo">¿Qué uso yo?</h3>
+<p>Mi enfoque es sencillo:</p>
+<blockquote>
+<p>Si algo puede ejecutarse cómodamente en un LXC, lo ejecuto en un LXC.</p></blockquote>
+<p>Solo utilizo máquinas virtuales cuando realmente aportan alguna ventaja clara.</p>
+<h2 id="cómo-tengo-organizado-el-servidor">Cómo tengo organizado el servidor</h2>
+<p>Mi estructura actual es bastante sencilla:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>proxmox-node
+</span></span><span style="display:flex;"><span>│
+</span></span><span style="display:flex;"><span>├── CT 100 - alpine-adguard
+</span></span><span style="display:flex;"><span>├── CT 101 - tailscale
+</span></span><span style="display:flex;"><span>├── CT 102 - n8n
+</span></span><span style="display:flex;"><span>├── CT 103 - ollama
+</span></span><span style="display:flex;"><span>├── CT 104 - postgresql
+</span></span><span style="display:flex;"><span>│
+</span></span><span style="display:flex;"><span>└── VM 200 - home-assistant
+</span></span></code></pre></div><p>Servicios ligeros en LXC, servicios más complejos en VM. Esto mantiene el consumo de recursos bajo control y simplifica la administración.</p>
+<h2 id="servicios-que-estoy-ejecutando">Servicios que estoy ejecutando</h2>
+<h3 id="adguard-home">AdGuard Home</h3>
+<p>Actúa como servidor DNS para toda mi red doméstica. Bloquea publicidad a nivel de red, filtra dominios y da visibilidad sobre el tráfico DNS de todos los dispositivos conectados. Desplegado en un contenedor LXC, apenas consume recursos.</p>
+<h3 id="home-assistant">Home Assistant</h3>
+<p>Siempre me ha llamado la atención, es un sistema de gestión de domótica. Este software donde brilla es con las automatizaciones, y también recoge datos de sensores y se integra prácticamente con cualquier dispositivo que tengas en casa. En este caso he usado una máquina virtual porque es lo recomendado por Home Assistant.</p>
+<h3 id="tailscale">Tailscale</h3>
+<p>Se trata de una VPN que me permite acceder a mi red doméstica desde cualquier lugar sin abrir puertos. La configuración es muy sencilla y las conexiones son seguras.</p>
+<h3 id="n8n">n8n</h3>
+<p><a href="https://n8n.io">n8n</a> es una herramienta de automatización de flujos de trabajo, similar en concepto a Zapier o Make, pero que puedes alojar tú mismo. Permite conectar aplicaciones y servicios entre sí mediante una interfaz visual de nodos, y construir automatizaciones bastante complejas sin necesidad de escribir código. Es uno de los servicios que más me está dando juego últimamente.</p>
+<h3 id="postgresql">PostgreSQL</h3>
+<p>La mayoría de los servicios que monto acaban necesitando algún tipo de base de datos, y prefiero tener una instancia centralizada de PostgreSQL en lugar de levantar una base de datos por contenedor. Es más limpio, más fácil de mantener y los backups se simplifican bastante.</p>
+<h3 id="ollama">Ollama</h3>
+<p>Con todo el hype que hay ahora con la IA, quiero experimentar con IA en local. He instalado Ollama con algunos modelos pequeños para hacer pruebas. Una cosa importante: un Intel N100 no está pensado para este uso. Sin embargo, es perfectamente válido para aprender, hacer pruebas y ejecutar modelos ligeros, todo ello sin depender de servicios externos.</p>
+<h2 id="lo-que-podría-añadir-más-adelante">Lo que podría añadir más adelante</h2>
+<p>Como ocurre con cualquier homelab, la lista de ideas nunca termina. Algunas posibilidades que tengo en el radar:</p>
+<ul>
+<li>Jellyfin</li>
+<li>Nextcloud</li>
+<li>Grafana + Prometheus</li>
+<li>Immich</li>
+<li>Nginx Proxy Manager</li>
+</ul>
+<p>De momento intento mantener las cosas simples y añadir nuevos servicios únicamente cuando realmente los necesito. Y siendo realistas mi Beelink no puede con más, pero quizás a futuro dé el salto a un dispositivo más potente o directamente a un NAS&hellip; ¡quien sabe!</p>
+<h2 id="conclusión">Conclusión</h2>
+<p>Montar un home server con un mini PC ha resultado ser mucho más sencillo de lo que esperaba. El Beelink S12 Pro ofrece potencia suficiente para una gran cantidad de servicios domésticos, y Proxmox VE aporta la flexibilidad necesaria para experimentar sin miedo a romper nada.</p>
+<p>La combinación de ambos me ha permitido construir una plataforma estable, eficiente y, sobre todo, divertida de mantener. Y como suele ocurrir en el mundo del self-hosting, una vez empiezas siempre aparece un nuevo servicio que probar.</p>
+]]></content:encoded>
     </item>
   </channel>
 </rss>
