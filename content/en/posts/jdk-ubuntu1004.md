@@ -2,6 +2,7 @@
 date = '2013-03-16T16:00:00+01:00'
 draft = false
 title = 'Instalar Java JDK en Ubuntu 10.04 Lucyd Lynx'
+tags = ['linux']
 lang=  'en'
 +++
 

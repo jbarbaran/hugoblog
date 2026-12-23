@@ -17,7 +17,7 @@ cover:
   hiddenInSingle: true
 ---
 
-# Building a home server with a mini PC
+## Building a home server with a mini PC
 
 Having a server at home opens up a huge range of possibilities. I'd been thinking about setting one up for a while, and when I finally got started, I realised that half the process was simply deciding what to buy and what to install. So what is a home server actually good for? There are obvious advantages like cutting SaaS costs or gaining privacy, but there's one that matters more to me than all the others: *learning*.
 

@@ -2,6 +2,7 @@
 date = '2024-09-09T16:00:00+01:00'
 draft = false
 title = 'DietPi, the operating system to give new life to a Raspberry Pi 1'
+tags = ['homelab']
 lang=  'en'
 
 [cover]

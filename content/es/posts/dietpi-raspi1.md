@@ -2,6 +2,7 @@
 date = '2024-09-09T16:00:00+01:00'
 draft = false
 title = 'DietPi, el sistema operativo para darle una nueva vida a una Raspberry Pi 1'
+tags = ['homelab']
 lang=  'es'
 
 [cover]

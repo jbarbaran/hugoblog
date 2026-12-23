@@ -2,6 +2,7 @@
 date = '2024-10-25T16:00:00+01:00'
 draft = false
 title = 'Instalar Ubuntu en Macbook Air de 2015'
+tags = ['linux']
 lang=  'es'
 
 [cover]

@@ -17,7 +17,7 @@ cover:
   hiddenInSingle: true
 ---
 
-# Montando un home server con un mini PC
+## Montando un home server con un mini PC
 
 Tener un servidor en casa abre un montón de posibilidades. Llevo tiempo dándole vueltas a montar uno, y cuando finalmente me puse, me di cuenta de que la mitad del proceso era precisamente decidir qué comprar y qué instalar. ¿Y para qué sirve un home server? Hay ventajas evidentes como abaratar costes de SaaS o ganar en privacidad, pero hay una que me parece más importante que todas: *aprender*.
 

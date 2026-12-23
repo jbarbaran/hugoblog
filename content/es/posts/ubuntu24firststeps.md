@@ -2,6 +2,7 @@
 date = '2024-10-26T16:00:00+01:00'
 draft = false
 title = 'Primeros pasos en Ubuntu 24.04 recién instalado'
+tags = ['linux']
 +++
 
 Acabo de instalar Ubuntu 24.04 LTS en un MacBook Air 2015 para darle una segunda vida. ¡Sorpresa! Todas las funcionalidades del portátil funcionan a la perfección: trackpad, WiFi, teclas de funciones especiales, e incluso el modo de reposo al cerrar el equipo. Además, la velocidad del sistema es notablemente superior comparada con macOS.

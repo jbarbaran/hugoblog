@@ -2,6 +2,7 @@
 date = '2024-10-26T16:00:00+01:00'
 draft = false
 title = 'First steps with a fresh Ubuntu 24.04'
+tags = ['linux']
 +++
 
 I just installed Ubuntu 24.04 LTS on a 2015 MacBook Air to give it a second life. Surprise! All the laptop's functionalities work perfectly: trackpad, WiFi, special function keys, and even sleep mode when closing the lid. Additionally, the system's speed is noticeably superior compared to macOS.

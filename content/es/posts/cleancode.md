@@ -2,6 +2,7 @@
 date = '2016-08-21T16:00:00+01:00'
 draft = false
 title = 'Clean code'
+tags = ['software']
 lang=  'es'
 
 [cover]

@@ -1,0 +1,27 @@
+{{- /* Hueco que PaperMod deja vacío para el proyecto. Se activa con params.comments. */ -}}
+{{- if eq .Type "posts" }}
+{{- $es := eq .Lang "es" }}
+<aside class="reply">
+  <strong>{{ if $es }}¿Tú cómo lo ves?{{ else }}What do you think?{{ end }}</strong>
+  {{- /* Un artículo puede enlazar a su propia publicación con el parámetro "linkedin" */}}
+  <p>{{ if $es }}Cuéntamelo en{{ else }}Tell me on{{ end }} <a href="{{ .Params.linkedin | default "https://www.linkedin.com/in/javierbarbaran/" }}" target="_blank" rel="noopener">LinkedIn</a>.</p>
+</aside>
+{{- $posts := where site.RegularPages "Type" "posts" }}
+{{- $next := first 2 ($posts.Related .) }}
+{{- if lt (len $next) 2 }}
+  {{- $recent := where $posts "Permalink" "ne" .Permalink }}
+  {{- $next = first 2 ($next | append (complement $next $recent)) }}
+{{- end }}
+<section class="keep-reading">
+  <h2>{{ if $es }}Sigue leyendo{{ else }}Keep reading{{ end }}</h2>
+  <div>
+    {{- range $next }}
+    <a href="{{ .RelPermalink }}">
+      {{- with .Params.cover.image }}<img src="{{ . }}" alt="" loading="lazy">{{ end }}
+      <strong>{{ .Title }}</strong>
+      <span>{{ .Date | time.Format site.Params.DateFormat }} · {{ .ReadingTime }} min</span>
+    </a>
+    {{- end }}
+  </div>
+</section>
+{{- end }}

@@ -17,18 +17,18 @@ theme = 'PaperMod'
       [languages.en.params.homeInfoParams]
         Title = "Javier Barbarán"
         Content = """
-<img src="/images/avatar.jpg" alt="Javier Barbarán"
-     style="width:120px;height:120px;border-radius:50%;display:block;margin:0 auto 1.5rem;object-fit:cover;" />
-
-Hi, I'm Javier Barbarán — developer and writer. I share ideas, projects and knowledge here. Hope you enjoy it!
+<div class="avatar"><img src="/images/avatar.jpg" alt="Javier Barbarán" width="112" height="112"></div>
+<div class="bio">Developer. I write about what I build and what I learn along the way: AI agents, home servers and the craft of making good software.</div>
+<nav class="topics" aria-label="Topics">
+  <a href="/en/" aria-current="page">All</a>
+  <a href="/en/tags/ai/">Artificial intelligence</a>
+  <a href="/en/tags/homelab/">Homelab</a>
+  <a href="/en/tags/linux/">Linux</a>
+  <a href="/en/tags/software/">Software</a>
+</nav>
 """
 
     [languages.en.menu]
-      [[languages.en.menu.main]]
-        name = "Home"
-        url = "/en/"
-        weight = 1
-
       [[languages.en.menu.main]]
         name = "Blog"
         url = "/en/posts/"
@@ -59,18 +59,18 @@ Hi, I'm Javier Barbarán — developer and writer. I share ideas, projects and k
       [languages.es.params.homeInfoParams]
         Title = "Javier Barbarán"
         Content = """
-<img src="/images/avatar.jpg" alt="Javier Barbarán"
-     style="width:120px;height:120px;border-radius:50%;display:block;margin:0 auto 1.5rem;object-fit:cover;" />
-
-Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos y conocimientos. ¡Espero que disfrutes el contenido!
+<div class="avatar"><img src="/images/avatar.jpg" alt="Javier Barbarán" width="112" height="112"></div>
+<div class="bio">Desarrollador. Aquí cuento lo que construyo y lo que aprendo por el camino: agentes de IA, servidores en casa y el oficio de hacer buen software.</div>
+<nav class="topics" aria-label="Temas">
+  <a href="/es/" aria-current="page">Todo</a>
+  <a href="/es/tags/ia/">Inteligencia artificial</a>
+  <a href="/es/tags/homelab/">Servidor en casa</a>
+  <a href="/es/tags/linux/">Linux</a>
+  <a href="/es/tags/software/">Software</a>
+</nav>
 """
 
     [languages.es.menu]
-      [[languages.es.menu.main]]
-        name = "Inicio"
-        url = "/es/"
-        weight = 1
-
       [[languages.es.menu.main]]
         name = "Blog"
         url = "/es/posts/"
@@ -93,6 +93,8 @@ Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos 
 
 [params]
   ShowShareButtons = true
+  ShareButtons = ["linkedin", "x", "whatsapp"]
+  comments = true # muestra layouts/partials/comments.html al final de los artículos
   ShowReadingTime = true
   ShowToc = true
   TocOpen = false # en pantallas anchas lo abre extend_footer.html
@@ -123,9 +125,6 @@ Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos 
     name = "rss"
     url = "index.xml" # relativa: cada portada enlaza a su propio idioma
 
-[params.cover]
-  hiddenInList = true
-
 [params.fuseOpts]
   isCaseSensitive = false
   shouldSort = true
@@ -139,6 +138,14 @@ Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos 
   startLevel = 2
   endLevel = 4
   ordered = false
+
+# "Sigue leyendo": primero los artículos que comparten etiquetas
+[related]
+  includeNewer = true
+  threshold = 0
+  [[related.indices]]
+    name = "tags"
+    weight = 100
 
 [outputs]
   home = [ "HTML", "RSS", "JSON" ]
