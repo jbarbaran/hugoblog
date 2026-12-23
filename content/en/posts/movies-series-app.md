@@ -3,9 +3,11 @@ date = '2024-02-02T16:00:00+01:00'
 draft = false
 title = 'Where to store watched movies/series?'
 lang=  'en'
-+++
 
-![Image of a TV remote controller](/images/tv-series.webp)
+[cover]
+image = "/images/tv-series.webp"
+alt = "TV remote control"
++++
 
 One of my hobbies is watching TV series and movies (both in theaters and at home). At the end of the year, all sorts of recaps appear, showing the movies and shows you’ve watched, which ones you liked the most, etc.
 

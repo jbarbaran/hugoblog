@@ -1,5 +1,5 @@
 ---
-title: "Como construí un agente de IA para que sea mi entrenador personal"
+title: "Cómo construí un agente de IA para que sea mi entrenador personal"
 date: 2026-05-16
 draft: false
 tags:
@@ -13,6 +13,10 @@ tags:
 categories:
   - Tecnología
 summary: "Cómo monté un asistente de fitness privado con Ollama, n8n y Telegram, corriendo en mi propio servidor en casa, sin pagar suscripciones ni compartir mis datos con nadie."
+cover:
+  image: "/images/n8nworkflow.webp"
+  alt: "Flujo de trabajo en n8n"
+  hiddenInSingle: true
 ---
 
 Cuando te apuntas al gym te dan una rutina genérica, que va en una aplicación de móvil, y no tiene en cuenta tu progreso, lesiones, tu estado ese día, y además esta información no se tiene en cuenta para planear el siguiente día. ¿Y si un día no te apetece ir? Para evitarlo lo ideal es tener un agente de IA que tenga en cuenta toda esa información para planificar tu siguiente rutina y que te empuje y te anime a entrenar esos días que no te apetece. Todo esto, que sea gratuito y, por supuesto, privado.

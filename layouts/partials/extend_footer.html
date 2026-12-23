@@ -5,3 +5,10 @@
     <p>Subscribe via <a href="/en/index.xml">RSS</a> to get new posts.</p>
   {{ end }}
 </div>
+<script>
+  {
+    // El índice llega cerrado; se abre solo donde no empuja el texto fuera de la pantalla.
+    const toc = document.querySelector("details.toc, .toc details");
+    if (toc && window.matchMedia("(min-width: 768px)").matches) toc.open = true;
+  }
+</script>

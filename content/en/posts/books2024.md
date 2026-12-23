@@ -3,9 +3,11 @@ date = '2024-02-01T16:00:00+01:00'
 draft = false
 title = 'Books for 2024'
 lang=  'en'
-+++
 
-![Image of books I read in 2024](/images/books2024.webp)
+[cover]
+image = "/images/books2024.webp"
+alt = "Books picked to read in 2024"
++++
 
 This year, as a New Year's resolution, I’ve decided to read more (than in previous years). Achieving this isn’t too difficult since I don’t usually read much, so the goal I’ve set for myself is to read 5 books this year. It may seem like a small number, but for me, it will mean establishing a good habit.
 

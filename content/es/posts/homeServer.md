@@ -11,6 +11,10 @@ tags:
 categories:
   - Tecnología
 summary: "Cómo monté mi home server con un Beelink S12 Pro, por qué elegí Proxmox VE y qué servicios estoy ejecutando."
+cover:
+  image: "/images/beelink.webp"
+  alt: "Mini PC Beelink S12 Pro"
+  hiddenInSingle: true
 ---
 
 # Montando un home server con un mini PC

@@ -3,9 +3,11 @@ date = '2015-01-03T16:00:00+01:00'
 draft = false
 title = 'Fog computing'
 lang=  'en'
-+++
 
-![Paisaje con niebla](/images/fog.webp)
+[cover]
+image = "/images/fog.webp"
+alt = "Foggy landscape"
++++
 
 So yes, today, January 3, 2015, while browsing the internet, I came across the concept of Fog Computing. And what exactly is *Fog Computing*? Is it just another marketing buzzword rather than a real concept?
 

@@ -1,11 +1,13 @@
 +++
 date = '2024-02-02T16:00:00+01:00'
 draft = false
-title = '¿Donde guardar las pelis/series vistas?'
+title = '¿Dónde guardar las pelis/series vistas?'
 lang=  'es'
-+++
 
-![Image of a TV remote controller](/images/tv-series.webp)
+[cover]
+image = "/images/tv-series.webp"
+alt = "Mando a distancia de un televisor"
++++
 
 Uno de mis hobbies es ver series de televisión y películas (tanto en el cine como en la tele). Al acabar el año, aparecen recopilatorios de las series y pelis que has visto en el último año, cual te ha gustado mas, etc.
 

@@ -3,6 +3,11 @@ date = '2024-10-25T16:00:00+01:00'
 draft = false
 title = 'Installing Ubuntu on a Macbook Air from 2015'
 lang=  'en'
+
+[cover]
+image = "/images/startmacsystem-c.webp"
+alt = "MacBook Air startup screen"
+hiddenInSingle = true
 +++
 
 **I've got a 2015 MacBook Air** with an Intel i5-5240U processor featuring 4 cores, 4 GB of RAM, and a 128 GB hard drive. Although I’ve always updated it to the latest versions of macOS (something that’s becoming increasingly complicated due to limited disk space), I made the mistake of installing macOS Monterey. This caused the MacBook to become terribly slow—to the point where I barely used it… it became nothing more than a paperweight.

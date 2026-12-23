@@ -3,11 +3,11 @@
     --theme: #f4f4f8;           /* cool off-white — not stark */
     --entry: #ffffff;
     --primary: #111827;         /* near-black, slate-tinted */
-    --secondary: #6b7280;       /* readable mid-gray */
+    --secondary: #565d6d;       /* AA contrast on --theme and --code-bg */
     --tertiary: #e5e7eb;        /* subtle dividers */
     --content: #1f2937;         /* comfortable body text */
     --code-block-bg: #1e1e2e;
-    --code-bg: #f3f4f6;
+    --code-bg: #e6e8f0;         /* visible against --theme */
     --border: #e5e7eb;
     --accent: #6366f1;          /* deeper indigo — good contrast on white */
 }
@@ -34,6 +34,15 @@ body {
 /* ── Layout ───────────────────────────────────────────────── */
 .home-info {
     text-align: center;
+}
+/* Room for the avatar ring, which the theme's overflow would clip */
+.home-info .entry-content {
+    padding-top: 10px;
+}
+
+/* Lists keep the page background instead of --code-bg */
+.list {
+    background: var(--theme);
 }
 
 /* ── Header — thin accent line at top ────────────────────── */
@@ -103,10 +112,9 @@ header.header {
     text-align: center;
     padding: 1rem 0 0.5rem;
     font-size: 0.85rem;
-    opacity: 0.7;
 }
 .rss-cta a {
-    color: var(--accent);
+    color: var(--primary);
     text-decoration: underline;
 }
 
@@ -119,4 +127,11 @@ header.header {
 }
 .dark .toc {
     background: rgba(129, 140, 248, 0.06);
+}
+
+/* ── Cover — never enlarge small images ───────────────────── */
+.post-single .entry-cover img {
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
 }

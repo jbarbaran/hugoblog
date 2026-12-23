@@ -3,9 +3,11 @@ date = '2024-09-09T16:00:00+01:00'
 draft = false
 title = 'DietPi, the operating system to give new life to a Raspberry Pi 1'
 lang=  'en'
-+++
 
-![Raspberry pi 1 image](https://images.prismic.io/rpf-products/3dc09a41-c237-4d2c-a9b8-c92eb3dc98e8_B%2B+ANGLE+1+REFRESH.jpg?auto=compress%2Cformat&fit=max)
+[cover]
+image = "https://images.prismic.io/rpf-products/3dc09a41-c237-4d2c-a9b8-c92eb3dc98e8_B%2B+ANGLE+1+REFRESH.jpg?auto=compress%2Cformat&fit=max"
+alt = "Raspberry Pi 1 board"
++++
 
 Do you have a Raspberry Pi 1 lying around and don’t know what to do with it? While searching the internet, I came across [DietPi](https://dietpi.com/), a Debian-based distribution highly optimized for memory usage, disk space, and CPU usage. It is designed for single-board computers (SBCs), such as all versions of the Raspberry Pi, among others (like Odroid, Pine64, Radxa, Allo, ASUS, NanoPi, OrangePi, ASUS Tinker), as well as miniPCs, virtual machines, and even regular PCs.
 
