@@ -2,14 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://javierbarbaran.com/en/tags/agents/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-  </url><url>
     <loc>https://javierbarbaran.com/en/tags/ai/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
+    <lastmod>2026-05-16T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://javierbarbaran.com/en/categories/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
+    <lastmod>2026-05-16T00:00:00+00:00</lastmod>
     <xhtml:link
                 rel="alternate"
                 hreflang="es"
@@ -19,90 +16,6 @@
                 rel="alternate"
                 hreflang="en"
                 href="https://javierbarbaran.com/en/categories/"
-                />
-  </url><url>
-    <loc>https://javierbarbaran.com/en/tags/claude-code/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-    <xhtml:link
-                rel="alternate"
-                hreflang="es"
-                href="https://javierbarbaran.com/es/tags/claude-code/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://javierbarbaran.com/en/tags/claude-code/"
-                />
-  </url><url>
-    <loc>https://javierbarbaran.com/en/tags/code-review/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-    <xhtml:link
-                rel="alternate"
-                hreflang="es"
-                href="https://javierbarbaran.com/es/tags/code-review/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://javierbarbaran.com/en/tags/code-review/"
-                />
-  </url><url>
-    <loc>https://javierbarbaran.com/en/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-    <xhtml:link
-                rel="alternate"
-                hreflang="es"
-                href="https://javierbarbaran.com/es/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://javierbarbaran.com/en/"
-                />
-  </url><url>
-    <loc>https://javierbarbaran.com/en/posts/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-    <xhtml:link
-                rel="alternate"
-                hreflang="es"
-                href="https://javierbarbaran.com/es/posts/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://javierbarbaran.com/en/posts/"
-                />
-  </url><url>
-    <loc>https://javierbarbaran.com/en/tags/software-quality/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://javierbarbaran.com/en/tags/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-    <xhtml:link
-                rel="alternate"
-                hreflang="es"
-                href="https://javierbarbaran.com/es/tags/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://javierbarbaran.com/en/tags/"
-                />
-  </url><url>
-    <loc>https://javierbarbaran.com/en/categories/technology/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://javierbarbaran.com/en/posts/understanding-agent-code/</loc>
-    <lastmod>2026-12-23T00:00:00+00:00</lastmod>
-    <xhtml:link
-                rel="alternate"
-                hreflang="es"
-                href="https://javierbarbaran.com/es/posts/understanding-agent-code/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://javierbarbaran.com/en/posts/understanding-agent-code/"
                 />
   </url><url>
     <loc>https://javierbarbaran.com/en/tags/fitness/</loc>
@@ -144,6 +57,19 @@
                 href="https://javierbarbaran.com/en/posts/self-hosted-ai-trainer/"
                 />
   </url><url>
+    <loc>https://javierbarbaran.com/en/</loc>
+    <lastmod>2026-05-16T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="es"
+                href="https://javierbarbaran.com/es/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en"
+                href="https://javierbarbaran.com/en/"
+                />
+  </url><url>
     <loc>https://javierbarbaran.com/en/tags/n8n/</loc>
     <lastmod>2026-05-16T00:00:00+00:00</lastmod>
     <xhtml:link
@@ -170,6 +96,19 @@
                 href="https://javierbarbaran.com/en/tags/ollama/"
                 />
   </url><url>
+    <loc>https://javierbarbaran.com/en/posts/</loc>
+    <lastmod>2026-05-16T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="es"
+                href="https://javierbarbaran.com/es/posts/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en"
+                href="https://javierbarbaran.com/en/posts/"
+                />
+  </url><url>
     <loc>https://javierbarbaran.com/en/tags/self-hosting/</loc>
     <lastmod>2026-05-16T00:00:00+00:00</lastmod>
     <xhtml:link
@@ -182,6 +121,22 @@
                 hreflang="en"
                 href="https://javierbarbaran.com/en/tags/self-hosting/"
                 />
+  </url><url>
+    <loc>https://javierbarbaran.com/en/tags/</loc>
+    <lastmod>2026-05-16T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="es"
+                href="https://javierbarbaran.com/es/tags/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en"
+                href="https://javierbarbaran.com/en/tags/"
+                />
+  </url><url>
+    <loc>https://javierbarbaran.com/en/categories/technology/</loc>
+    <lastmod>2026-05-16T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://javierbarbaran.com/en/tags/telegram/</loc>
     <lastmod>2026-05-16T00:00:00+00:00</lastmod>

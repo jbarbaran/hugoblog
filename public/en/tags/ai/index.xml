@@ -6,76 +6,8 @@
     <description>Recent content in Ai on JavierBarbaran.com</description>
     <generator>Hugo -- 0.147.1</generator>
     <language>en</language>
-    <lastBuildDate>Wed, 23 Dec 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Sat, 16 May 2026 00:00:00 +0000</lastBuildDate>
     <atom:link href="https://javierbarbaran.com/en/tags/ai/index.xml" rel="self" type="application/rss+xml" />
-    <item>
-      <title>The agent writes the code. Who understands it?</title>
-      <link>https://javierbarbaran.com/en/posts/understanding-agent-code/</link>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 +0000</pubDate>
-      <guid>https://javierbarbaran.com/en/posts/understanding-agent-code/</guid>
-      <description>Tests, hooks, AI review and the awkward question: should we force engineers to review the code agents write? My proposal is to force the machines and trust the people.</description>
-      <content:encoded><![CDATA[<p><img alt="A robot produces a mountain of code while a confused engineer looks at it through a magnifying glass" loading="lazy" src="/images/agent-code-cover.webp"></p>
-<p>Asking an AI agent for a feature and having a pull request (PR) ready in minutes is wonderful. The problem shows up six months later, when something breaks in production, you open the file and discover that nobody on the team knows why it was built that way. Not even the person whose name is on the commit.</p>
-<p>Back in 2016 I wrote here about <a href="/en/posts/cleancode/">Clean code</a> and about not skipping good practices because of deadlines. Ten years later the excuse has changed: now we move so fast that there is no time to read what we ship.</p>
-<p>My proposal fits in one sentence: <strong>force the machines and trust the people</strong>. Tests and checks are not up for negotiation. Human review is agreed as a team, and focused where a mistake really hurts.</p>
-<h2 id="the-problem-is-understanding-the-code">The problem is understanding the code</h2>
-<p>Addy Osmani calls it <a href="https://addyosmani.com/blog/comprehension-debt/">comprehension debt</a>: the gap between the code that exists in your system and the code that some human actually understands. The code can be clean and the tests green while the debt keeps growing.</p>
-<p>There is some data pointing that way. In an <a href="https://www.anthropic.com/research/AI-assistance-coding-skills">Anthropic trial</a> with 52 engineers, most of them junior, those who used AI while learning a library scored 50% on a comprehension quiz, against 67% for those who coded by hand. That said, they used a chat assistant, not an agent.</p>
-<p>You could argue that it doesn’t matter: if the code fails, let another agent fix it. And that is what will normally happen, because short of a cataclysm we are not going to stop using AI. But <strong>the agent can write the fix; someone has to know whether it is the right one</strong>. If nobody understands the code, all that is left is to accept whatever it proposes and cross your fingers.</p>
-<p>Part of the problem is born before the first line: whatever you leave undefined in the task, the agent decides, and perhaps nobody sees it until it fails. A short specification, with limits and acceptance criteria, avoids many of those surprises and later helps you check the code.</p>
-<h2 id="what-you-can-automate">What you can automate</h2>
-<p>If a machine can check it, a person shouldn’t. Human attention is the scarce resource, so let’s not spend it on semicolons.</p>
-<h3 id="tests-your-contract-with-the-agent">Tests: your contract with the agent</h3>
-<p>Unit, integration or end-to-end, tests put in writing what the code must do. The trap is letting the agent write both the code and the tests. If it misunderstood the requirement, it misunderstood it twice, and everything comes out green. That is why a person validates the acceptance criteria, and why changes to existing tests deserve more attention than the code itself.</p>
-<h3 id="hooks-dont-rely-on-goodwill">Hooks: don’t rely on goodwill</h3>
-<p>You can write “always run the linter” in the agent’s instructions, and it almost always will. A <a href="https://code.claude.com/docs/en/hooks">hook</a> is a command that the tool runs by itself at a specific moment, without the model getting to decide. For example, when the agent thinks it has finished, it runs lint and tests and, if anything fails, hands the error back to be fixed.</p>
-<p>But anyone can disable it on their own machine, so it is not the final barrier. <strong>The hook gives fast feedback; continuous integration has the last word.</strong></p>
-<h3 id="skills-a-first-review-that-never-gets-tired">Skills: a first review that never gets tired</h3>
-<p>The linter doesn’t know whether the PR does what was asked for. A reviewing agent can give a first opinion, and with a <a href="https://code.claude.com/docs/en/skills">skill</a>, a set of reusable instructions, the whole team uses the same criteria. I would ask it for three things: compare the PR with what the task asked for, point out changes nobody requested, and name the three parts a person must read. That last one is my favourite: instead of replacing you, it tells you where to look.</p>
-<p><strong>A trick: don’t review in the same session where the code was written.</strong> That conversation is full of the reasoning that led to the code, and the agent can easily take it for granted. Open a new session, so it judges the result and not the intentions. The <a href="https://code.claude.com/docs/en/best-practices">Claude Code documentation</a> recommends it too. Even so, don’t trust it completely: two similar models may share the same blind spots.</p>
-<h3 id="the-pr-description-the-why">The PR description: the why</h3>
-<p>The diff tells you what changed, but not why. The agent can draft most of the description. I would keep one part for the human:</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>## In my own words (no AI)
-</span></span><span style="display:flex;"><span>- How it works, in three sentences:
-</span></span><span style="display:flex;"><span>- Which alternative was rejected, and why:
-</span></span><span style="display:flex;"><span>- The first thing I would check if this fails in production:
-</span></span></code></pre></div><p>It takes five minutes. If you don’t know what to write, you don’t understand the change yet.</p>
-<h3 id="documentation-for-when-nobody-remembers">Documentation: for when nobody remembers</h3>
-<p>The PR explains one change. The documentation explains how they all fit together, and it is what you will look for a year from now. Keep a short decision log and an overview of the system in the repository, next to the code. The agent can draft a good part of it, but a person confirms the why. And don’t let it go stale: outdated documentation misleads the new teammate and also the agent, which will believe it without blinking.</p>
-<h2 id="should-we-force-people-to-review">Should we force people to review?</h2>
-<p>This is where the easy part ends. GitHub can block a merge without an approval, but <strong>you can force someone to click “Approve”, not to understand</strong>. Do it badly and you get a “looks good to me” after twelve seconds and a false sense of control.</p>
-<p><strong>For forcing it.</strong> A 2026 <a href="https://arxiv.org/html/2601.18749v1">analysis of 40,214 PRs</a> found that 78% of merged agent PRs were merged by whoever had opened them, against 58% of human ones. Fewer independent eyes, just when more code is arriving.</p>
-<p><strong>Against.</strong> Siddhant Khare tracked <a href="https://siddhantkhare.com/writing/what-happens-after-an-agent-pull-request-merges">almost 67,000 merged agent PRs</a> for 28 days. The ones a person had reviewed did not clearly end up better than the rest, while passing continuous integration was associated with fewer problems. It doesn’t prove that reviewing is useless, but it suggests that approving is not the same as finding the faults.</p>
-<p><strong>And then there is the traffic jam.</strong> A <a href="https://fion.ac/jellyfish.pdf">Harvard study with data from 655 companies</a> estimates that, a year after adopting agents, 36% more PRs are opened and the time from requesting a review to merging grows by 56%.</p>
-<p>That bottleneck usually has a name: the senior engineer who reviews everyone else’s PRs. Whoever worked with the agent has at least followed the task and can review their own code. The senior comes in cold, and now gets far more of them. Even so, their eyes are worth a lot: they know the system and see what the author no longer sees. So I wouldn’t take them out of the loop. I would send them fewer PRs, and better prepared ones.</p>
-<h3 id="my-position-force-the-machines-trust-the-people">My position: force the machines, trust the people</h3>
-<p>Automated checks are mandatory for everyone, no exceptions. Important PRs are reviewed by another person, but because the team has agreed to it and not because there is a lock in GitHub. A forced approval doesn’t guarantee that anyone understood anything, and it also spreads the blame: if two people approved it, it’s nobody’s fault.</p>
-<p>Addy Osmani reaches similar conclusions in <a href="https://addyosmani.com/blog/agentic-code-review/">Agentic Code Review</a>: review according to risk, small PRs and a person who answers for every merge. What I add is the awkward question: whether that review is imposed or agreed.</p>
-<p>Trusting people is not the same as looking away. These are the agreements I would propose to the team:</p>
-<ol>
-<li><strong>No serious task starts without a specification.</strong> Even if it is ten lines long.</li>
-<li><strong>Whoever merges answers for the code.</strong> “The agent did it” is not an answer. If your name is on it, you have to be able to explain it.</li>
-<li><strong>“In my own words” is a habit, not a gate.</strong> No bot blocks the PR if it’s missing. It helps you check that you understand the change, and it saves the next person from starting from scratch.</li>
-<li><strong>Important PRs go through a senior.</strong> Authentication, payments, personal data, migrations or architecture changes. They arrive with green checks, already reviewed by their author and with the risk areas pointed out. Better still if several people take turns.</li>
-<li><strong>The rest can be reviewed after merging.</strong> This is the “Show” in <a href="https://www.martinfowler.com/articles/ship-show-ask.html">Ship / Show / Ask</a>: you let people know, merge, and the conversation carries on without stopping anyone.</li>
-<li><strong>PRs must be readable.</strong> Ask the agent to split the work: nobody reads 3,000 lines properly on a Friday.</li>
-</ol>
-<p>Put together, the path of a PR looks like this:</p>
-<p><img alt="Path of a PR: you specify the task, the agent writes code, a hook runs lint and tests, AI reviews it in another session, the author reads and explains, continuous integration runs and, if it is important, a senior reviews it before the merge" loading="lazy" src="/images/agent-code-pr-flow-en.webp"></p>
-<p>This has a price, and I’d rather say so. There will be PRs that nobody else reads, and some will go wrong. That is why trust needs a safety net: tests, small changes and a fast rollback. If your industry’s regulations require a second approval, you comply, full stop.</p>
-<p>In that 2016 post I compared clean code to a surgeon washing their hands. It still holds: they do it because they are a professional, not because someone is watching them at the sink.</p>
-<p>For me the red line is <em>vibe coding</em>: accepting code without reading it is bad practice. The agent can write the code or review yours, but before merging you need to have read it and worked on it until it is as if it were your own. Nobody has to force you. You do have to do it.</p>
-<h2 id="how-to-tell-if-it-works-in-six-months">How to tell if it works in six months</h2>
-<p>The goal was never to review more, but for the code to stay understandable. If we trust instead of forcing, checking it matters even more:</p>
-<ul>
-<li><strong>The one-month test.</strong> Pick a random PR from a month ago and have the person responsible explain it in ten minutes, without preparation. If they can’t, the process failed, not them.</li>
-<li><strong>The second human.</strong> For each critical module, are there at least two people who can change it without asking the agent how it works?</li>
-<li><strong>Fear of touching it.</strong> If the team avoids certain parts or everything depends on one person, you have <a href="https://margaretstorey.com/blog/2026/02/09/cognitive-debt/">cognitive debt</a>, as Margaret-Anne Storey calls it.</li>
-</ul>
-<p>If any of this fails, it’s time to talk about it and change the agreements, not to measure anyone by how many comments they leave on PRs.</p>
-<p>Agents are going to write more and more code, and I’m fine with that. What we can’t delegate is knowing what we have put into production. Does your team force reviews or trust people? I’d like to hear how you are solving it.</p>
-]]></content:encoded>
-    </item>
     <item>
       <title>How I built an AI agent to be my personal trainer</title>
       <link>https://javierbarbaran.com/en/posts/self-hosted-ai-trainer/</link>
