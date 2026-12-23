@@ -1,17 +1,11 @@
----
-title: "El código lo escribe el agente. ¿Y quién lo entiende?"
-date: 2026-12-23
-draft: false
-tags:
-  - ia
-  - agentes
-  - code-review
-  - calidad-de-software
-  - claude-code
-categories:
-  - Tecnología
-summary: "Tests, hooks, revisión con IA y la pregunta incómoda: ¿hay que obligar a los ingenieros a revisar el código que escriben los agentes? Mi propuesta es obligar a las máquinas y confiar en las personas."
----
++++
+title = "El código lo escribe el agente. ¿Y quién lo entiende?"
+date = 2026-12-23
+draft = false
+tags = ["ia", "agentes", "code-review", "calidad-de-software", "claude-code"]
+categories = ["Tecnología"]
+summary = "Tests, hooks, revisión con IA y la pregunta incómoda: ¿hay que obligar a los ingenieros a revisar el código que escriben los agentes? Mi propuesta es obligar a las máquinas y confiar en las personas."
++++
 
 ![Un robot genera una montaña de código mientras un ingeniero la mira confundido con una lupa](/images/agent-code-cover.webp)
 

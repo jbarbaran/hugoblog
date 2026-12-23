@@ -1,17 +1,11 @@
----
-title: "The agent writes the code. Who understands it?"
-date: 2026-12-23
-draft: false
-tags:
-  - ai
-  - agents
-  - code-review
-  - software-quality
-  - claude-code
-categories:
-  - Technology
-summary: "Tests, hooks, AI review and the awkward question: should we force engineers to review the code agents write? My proposal is to force the machines and trust the people."
----
++++
+title = "The agent writes the code. Who understands it?"
+date = 2026-12-23
+draft = false
+tags = ["ai", "agents", "code-review", "software-quality", "claude-code"]
+categories = ["Technology"]
+summary = "Tests, hooks, AI review and the awkward question: should we force engineers to review the code agents write? My proposal is to force the machines and trust the people."
++++
 
 ![A robot produces a mountain of code while a confused engineer looks at it through a magnifying glass](/images/agent-code-cover.webp)
 
