@@ -30,16 +30,17 @@ The `public/` directory is committed to the repository — run `hugo` to regener
 - Posts use **TOML frontmatter** (`+++` delimiters), with `date`, `draft`, and `title` fields
 - Each post should exist in both `content/en/posts/` and `content/es/posts/` with matching filenames
 - Images go in `static/images/` and are referenced as `/images/filename.ext`
+- The lead image goes in the front matter (`[cover]` with `image` and `alt`), not in the body: it is also the image used when the post is shared. Add `hiddenInSingle = true` if the same image already appears in the body
 - Set `draft = false` when a post is ready to publish
 
 ## Customization points
 
 - `assets/css/extended/custom.css` — CSS overrides layered on top of PaperMod; keep additions here rather than editing the theme
 - `hugo.toml` — all site config: languages, menus, params, social icons, search (Fuse.js), and table of contents settings
-- `themes/PaperMod/` is a git submodule — do not edit files inside it
+- `themes/PaperMod/` is a git submodule — do not edit files inside it, and do not copy its templates into `layouts/` (old copies break theme updates); only override the partials it leaves empty, such as `extend_footer.html`
 
 ## Key config details
 
 - `markup.goldmark.renderer.unsafe = true` allows raw HTML in markdown (used for the avatar `<img>` on the home page)
-- Table of contents renders heading levels 2–4, open by default (`TocOpen = true`)
+- Table of contents renders heading levels 2–4, closed by default (`TocOpen = false`); `layouts/partials/extend_footer.html` opens it on screens 768px and wider
 - Search requires the JSON output format, which is already configured in `[outputs]`

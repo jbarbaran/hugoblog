@@ -5,9 +5,11 @@ draft = false
 tags = ["ai", "agents", "code-review", "software-quality", "claude-code"]
 categories = ["Technology"]
 summary = "Tests, hooks, AI review and the awkward question: should we force engineers to review the code agents write? My proposal is to force the machines and trust the people."
-+++
 
-![A robot produces a mountain of code while a confused engineer looks at it through a magnifying glass](/images/agent-code-cover.webp)
+[cover]
+image = "/images/agent-code-cover.webp"
+alt = "A robot produces a mountain of code while a confused engineer looks at it through a magnifying glass"
++++
 
 Asking an AI agent for a feature and having a pull request (PR) ready in minutes is wonderful. The problem shows up six months later, when something breaks in production, you open the file and discover that nobody on the team knows why it was built that way. Not even the person whose name is on the commit.
 

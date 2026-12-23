@@ -11,6 +11,10 @@ tags:
 categories:
   - Technology
 summary: "How I set up my home server with a Beelink S12 Pro, why I chose Proxmox VE and what services I'm running on it."
+cover:
+  image: "/images/beelink.webp"
+  alt: "Beelink S12 Pro mini PC"
+  hiddenInSingle: true
 ---
 
 # Building a home server with a mini PC

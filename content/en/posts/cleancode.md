@@ -3,9 +3,11 @@ date = '2016-08-21T17:34:02+01:00'
 draft = false
 title = 'Clean code'
 lang=  'en'
-+++
 
-![Portada del libro Clean Code](/images/cleancode.webp)
+[cover]
+image = "/images/cleancode.webp"
+alt = "Cover of the book Clean Code"
++++
 
 In all productive aspects of society, product quality is essential. When it comes to software, it's exactly the same—except that software is a special kind of product. For this reason, in most cases, the client cannot or does not know how to evaluate the quality of the delivered product. They only check whether it meets the specified requirements in terms of appearance and functionality, without considering how it was built or its level of quality. However, the quality of developed software is crucial to prevent future errors and ensure that adding or modifying functionality is not a nightmare or excessively costly, among other reasons.
 

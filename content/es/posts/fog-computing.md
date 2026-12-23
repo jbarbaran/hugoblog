@@ -3,9 +3,11 @@ date = '2015-01-03T16:00:00+01:00'
 draft = false
 title = 'Fog computing'
 lang=  'es'
-+++
 
-![Paisaje con niebla](/images/fog.webp)
+[cover]
+image = "/images/fog.webp"
+alt = "Paisaje con niebla"
++++
 
 Pues sí, hoy, 3 de enero de 2015 curioseando en Internet me topo con el concepto de “Fog Computing” o computación en la niebla. ¿Y qué es eso de *Fog Computing*? ¿Es acaso otro nuevo concepto más relacionado con el marketing que un concepto real?
 

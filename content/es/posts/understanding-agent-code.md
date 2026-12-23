@@ -5,9 +5,11 @@ draft = false
 tags = ["ia", "agentes", "code-review", "calidad-de-software", "claude-code"]
 categories = ["Tecnología"]
 summary = "Tests, hooks, revisión con IA y la pregunta incómoda: ¿hay que obligar a los ingenieros a revisar el código que escriben los agentes? Mi propuesta es obligar a las máquinas y confiar en las personas."
-+++
 
-![Un robot genera una montaña de código mientras un ingeniero la mira confundido con una lupa](/images/agent-code-cover.webp)
+[cover]
+image = "/images/agent-code-cover.webp"
+alt = "Un robot genera una montaña de código mientras un ingeniero la mira confundido con una lupa"
++++
 
 Pedirle una funcionalidad a un agente de IA y tener una pull request (PR) lista en unos minutos es una maravilla. El problema llega seis meses después, cuando algo falla en producción, abres el fichero y descubres que nadie del equipo sabe por qué está hecho así. Ni siquiera la persona que aparece en el commit.
 

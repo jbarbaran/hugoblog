@@ -13,6 +13,10 @@ tags:
 categories:
   - Technology
 summary: "How I put together a self-hosted fitness assistant using Ollama, n8n, and Telegram — no subscriptions, no cloud, no data leaving my house."
+cover:
+  image: "/images/n8nworkflow.webp"
+  alt: "n8n workflow"
+  hiddenInSingle: true
 ---
 
 When you sign up at a gym, they hand you a generic routine in a mobile app that doesn't account for your progress, injuries, or how you're feeling that day — and none of that carries over to planning the next session. What about those days when you just don't feel like going? The ideal solution is an AI agent that takes all of that into account to plan your next workout, and that nudges and motivates you on the days you'd rather skip. And ideally: free, and private.

@@ -3,9 +3,11 @@ date = '2024-09-09T16:00:00+01:00'
 draft = false
 title = 'DietPi, el sistema operativo para darle una nueva vida a una Raspberry Pi 1'
 lang=  'es'
-+++
 
-![Raspberry pi 1 image](https://images.prismic.io/rpf-products/3dc09a41-c237-4d2c-a9b8-c92eb3dc98e8_B%2B+ANGLE+1+REFRESH.jpg?auto=compress%2Cformat&fit=max)
+[cover]
+image = "https://images.prismic.io/rpf-products/3dc09a41-c237-4d2c-a9b8-c92eb3dc98e8_B%2B+ANGLE+1+REFRESH.jpg?auto=compress%2Cformat&fit=max"
+alt = "Placa Raspberry Pi 1"
++++
 
 ¿Tienes por ahí una Raspberry Pi 1 y no sabes que hacer con ella? Buscando un poco por Internet, me he topado con [DietPi](https://dietpi.com/), se trata de una distribución Debian muy optimizada en uso de memoria, espacio en disco y uso de CPU. Está orientada para ordenadores de una placa (o en inglés, Single Board Computer o SBC), como es la Raspberry Pi en todas sus versiones, entre otros (como Odroid, Pine64, Radxa, Allo, ASUS, NanoPi, OrangePi, ASUS Tinker), miniPCs y hasta maquinas virtuales o PCs.
 

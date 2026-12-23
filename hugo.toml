@@ -17,7 +17,7 @@ theme = 'PaperMod'
       [languages.en.params.homeInfoParams]
         Title = "Javier Barbarán"
         Content = """
-<img src="/images/avatar.jpg"
+<img src="/images/avatar.jpg" alt="Javier Barbarán"
      style="width:120px;height:120px;border-radius:50%;display:block;margin:0 auto 1.5rem;object-fit:cover;" />
 
 Hi, I'm Javier Barbarán — developer and writer. I share ideas, projects and knowledge here. Hope you enjoy it!
@@ -59,7 +59,7 @@ Hi, I'm Javier Barbarán — developer and writer. I share ideas, projects and k
       [languages.es.params.homeInfoParams]
         Title = "Javier Barbarán"
         Content = """
-<img src="/images/avatar.jpg"
+<img src="/images/avatar.jpg" alt="Javier Barbarán"
      style="width:120px;height:120px;border-radius:50%;display:block;margin:0 auto 1.5rem;object-fit:cover;" />
 
 Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos y conocimientos. ¡Espero que disfrutes el contenido!
@@ -77,7 +77,7 @@ Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos 
         weight = 2
 
       [[languages.es.menu.main]]
-        name = "Sobre mi"
+        name = "Sobre mí"
         url = "/es/about/"
         weight = 3
 
@@ -95,7 +95,8 @@ Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos 
   ShowShareButtons = true
   ShowReadingTime = true
   ShowToc = true
-  TocOpen = true
+  TocOpen = false # en pantallas anchas lo abre extend_footer.html
+  DateFormat = ":date_long"
   ShowFullTextinRSS = true
 
   [[params.socialIcons]]
@@ -120,7 +121,10 @@ Hola, soy Javier Barbarán, desarrollador y escritor. Comparto ideas, proyectos 
 
   [[params.socialIcons]]
     name = "rss"
-    url = "/es/index.xml"
+    url = "index.xml" # relativa: cada portada enlaza a su propio idioma
+
+[params.cover]
+  hiddenInList = true
 
 [params.fuseOpts]
   isCaseSensitive = false
