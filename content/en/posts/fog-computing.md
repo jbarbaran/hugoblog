@@ -2,6 +2,7 @@
 date = '2015-01-03T16:00:00+01:00'
 draft = false
 title = 'Fog computing'
+tags = ['software']
 lang=  'en'
 
 [cover]
